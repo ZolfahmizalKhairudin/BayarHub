@@ -27,7 +27,7 @@ export function HistorySheet({ open, onClose, bills, currentId, onOpen, onNew, o
       <div className="sheet-inner">
         <div className="sheet-head">
           <h2 id="sheet-h">Saved bills</h2>
-          <button className="icon-btn subtle" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>
@@ -49,7 +49,7 @@ export function HistorySheet({ open, onClose, bills, currentId, onOpen, onNew, o
                   <span className="bill-total">{formatMoney(s.total, b.currency)}</span>
                 </button>
                 <button
-                  className="icon-btn subtle"
+                  className="icon-btn"
                   onClick={() => {
                     if (confirm(`Delete "${b.name.trim() || 'Untitled bill'}"?`)) onDelete(b.id);
                   }}

@@ -29,6 +29,7 @@
   --warn-ink: oklch(43.7% 0.103 59);
   --warn-bg: oklch(96% 0.03 79);
   --ok: oklch(47% 0.108 151);
+  --danger: oklch(50% 0.17 25);
   --disabled: oklch(87.6% 0.003 106);
   --disabled-ink: oklch(52.8% 0 0);
 
@@ -143,10 +144,10 @@ svg.lucide {
 .grand-conv svg.lucide,
 .sheet-head h2 svg.lucide,
 .owner svg.lucide,
-.tick svg.lucide {
+.tick svg.lucide,
+.panel-head h2 svg.lucide {
   stroke-width: 2.5;
 }
-.panel-head h2 svg.lucide,
 .alert svg.lucide,
 .scan-fail svg.lucide {
   stroke-width: 2.25;
@@ -371,7 +372,7 @@ svg.lucide {
   padding-inline: 0;
 }
 .btn.danger {
-  color: var(--note-red);
+  color: var(--danger);
 }
 .btn.grow {
   flex: 1;
@@ -1279,7 +1280,7 @@ svg.lucide {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1.5px solid var(--line-strong);
   color: var(--on-hub);
   transition: background 140ms var(--ease), border-color 140ms var(--ease);

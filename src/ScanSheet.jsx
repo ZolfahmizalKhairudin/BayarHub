@@ -63,7 +63,7 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
           <h2 id="scan-h">
             <ScanLine size={20} aria-hidden /> Scan receipt
           </h2>
-          <button className="icon-btn subtle" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>

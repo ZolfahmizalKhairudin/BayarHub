@@ -388,18 +388,18 @@ export default function App() {
                     </div>
                     <div className="item-sub">
                       <div className="qty" role="group" aria-label="Quantity">
-                        <button className="icon-btn subtle" onClick={() => setItem(it.id, { qty: Math.max(1, (it.qty || 1) - 1) })} disabled={(it.qty || 1) <= 1} aria-label="Decrease quantity">
+                        <button className="icon-btn" onClick={() => setItem(it.id, { qty: Math.max(1, (it.qty || 1) - 1) })} disabled={(it.qty || 1) <= 1} aria-label="Decrease quantity">
                           <Minus size={16} />
                         </button>
                         <span className="qty-n" aria-live="polite">
                           ×{it.qty || 1}
                         </span>
-                        <button className="icon-btn subtle" onClick={() => setItem(it.id, { qty: Math.min(99, (it.qty || 1) + 1) })} aria-label="Increase quantity">
+                        <button className="icon-btn" onClick={() => setItem(it.id, { qty: Math.min(99, (it.qty || 1) + 1) })} aria-label="Increase quantity">
                           <Plus size={16} />
                         </button>
                       </div>
                       <span className="line-total">{fmt(line)}</span>
-                      <button className="icon-btn subtle" onClick={() => removeItem(it.id)} aria-label={`Delete ${it.name || 'item'}`}>
+                      <button className="icon-btn" onClick={() => removeItem(it.id)} aria-label={`Delete ${it.name || 'item'}`}>
                         <Trash2 size={17} />
                       </button>
                     </div>
@@ -711,7 +711,7 @@ function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
               <strong>Getting latest rate…</strong>
             )}
           </div>
-          <button className="icon-btn subtle" onClick={rates.refresh} disabled={loading} aria-label="Refresh exchange rate">
+          <button className="icon-btn" onClick={rates.refresh} disabled={loading} aria-label="Refresh exchange rate">
             <RefreshCw size={18} className={loading ? 'spin' : ''} />
           </button>
         </div>
