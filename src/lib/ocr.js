@@ -1,5 +1,6 @@
-// On-device receipt OCR. Tesseract loads only when someone scans, and the
-// photo never leaves the phone (only the OCR engine and language data are fetched).
+// Receipt reading. readReceiptAI sends a resized photo to /api/scan (Gemini);
+// readReceipt is the on-device fallback: Tesseract loads only when needed and
+// the photo stays on the phone.
 
 const MAX_SIDE = 1800;
 
@@ -86,5 +87,47 @@ export async function readReceipt(file, onProgress = () => {}) {
     return data.text || '';
   } finally {
     await worker.terminate();
+  }
+}
+
+/** A colour JPEG small enough to send (long side 1600px), as base64. */
+async function photoForUpload(file) {
+  const src = await loadBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(src.width, src.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(src.width * scale);
+  canvas.height = Math.round(src.height * scale);
+  canvas.getContext('2d').drawImage(src, 0, 0, canvas.width, canvas.height);
+  src.close?.();
+  const url = canvas.toDataURL('image/jpeg', 0.85);
+  return url.slice(url.indexOf(',') + 1);
+}
+
+/**
+ * Read the receipt with Gemini on the server.
+ * Resolves to a parseReceipt()-shaped result; rejects when AI is unavailable.
+ */
+export async function readReceiptAI(file, onProgress = () => {}) {
+  if (!navigator.onLine) throw new Error('offline');
+  onProgress({ stage: 'Preparing photo', progress: 0.1 });
+  const image = await photoForUpload(file);
+  onProgress({ stage: 'Reading with AI', progress: 0.35 });
+  // Creep the bar while we wait; the request gives no progress of its own.
+  let p = 0.35;
+  const tick = setInterval(() => onProgress({ stage: 'Reading with AI', progress: (p += (0.92 - p) * 0.08) }), 300);
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, mime: 'image/jpeg' }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`scan ${res.status}`);
+    const { receipt } = await res.json();
+    if (!receipt?.items) throw new Error('bad response');
+    onProgress({ stage: 'Done', progress: 1 });
+    return receipt;
+  } finally {
+    clearInterval(tick);
   }
 }

@@ -1,0 +1,109 @@
+// Reads a receipt photo with Gemini and returns it in the same shape as
+// parseReceipt() in src/lib/receipt.js. The API key stays on the server.
+import { GoogleGenAI } from '@google/genai';
+
+export const config = { maxDuration: 30 };
+
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const MAX_BASE64 = 4_000_000; // Vercel caps request bodies at 4.5 MB
+
+const SYSTEM = `You read photos of restaurant and shop receipts for a bill-splitting app.
+Return only what is printed on the receipt. Never invent items or amounts.
+- items: every purchased line, in printed order. qty is the quantity (1 if not shown). unit_price is the price of ONE unit: if the receipt prints the line total for several units, divide it by qty.
+- Leave out of items: subtotal, service charge, tax (SST, GST, VAT, PPN, PB1), rounding, discounts, total, payment, change, and modifier lines with no price.
+- Item names: short and readable, in Title Case, without codes or quantities.
+- subtotal: the printed subtotal before service and tax, or 0 if none is printed.
+- service_charge and tax: the printed amounts, 0 if absent. service_pct and tax_pct: the printed percentages, 0 if absent.
+- discount: total of printed discounts as a positive number, 0 if none.
+- total: the final amount due, 0 if unreadable.
+- store_name: the shop or restaurant name, or "" if unclear.
+- Amounts are plain numbers in the receipt's currency with no symbols or thousands separators.
+- If the image is not a receipt, return an empty items list.`;
+
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    store_name: { type: 'string' },
+    items: {
+      type: 'array',
+      maxItems: 80,
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          qty: { type: 'integer' },
+          unit_price: { type: 'number' },
+        },
+        required: ['name', 'qty', 'unit_price'],
+      },
+    },
+    subtotal: { type: 'number' },
+    service_charge: { type: 'number' },
+    service_pct: { type: 'number' },
+    tax: { type: 'number' },
+    tax_pct: { type: 'number' },
+    discount: { type: 'number' },
+    total: { type: 'number' },
+  },
+  required: ['store_name', 'items', 'subtotal', 'service_charge', 'service_pct', 'tax', 'tax_pct', 'discount', 'total'],
+};
+
+const num = (v) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
+
+/** Map Gemini's answer onto parseReceipt()'s shape. */
+export function toReceipt(g) {
+  const items = (Array.isArray(g?.items) ? g.items : [])
+    .map((it) => ({
+      name: String(it?.name ?? '').trim().slice(0, 50),
+      qty: Math.min(99, Math.max(1, Math.round(+it?.qty || 1))),
+      price: num(it?.unit_price),
+    }))
+    .filter((it) => it.name && it.price > 0);
+  const itemsTotal = num(items.reduce((s, it) => s + it.price * it.qty, 0));
+  return {
+    name: String(g?.store_name ?? '').trim().slice(0, 40),
+    items,
+    itemsTotal,
+    subtotal: num(g?.subtotal) || null,
+    tax: num(g?.tax),
+    taxPct: num(g?.tax_pct) || null,
+    service: num(g?.service_charge),
+    servicePct: num(g?.service_pct) || null,
+    discount: num(g?.discount),
+    total: num(g?.total) || null,
+  };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'AI scanning is not set up' });
+
+  // Only the app itself may use this endpoint.
+  const origin = req.headers.origin;
+  if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Forbidden' });
+
+  const { image, mime = 'image/jpeg' } = req.body ?? {};
+  if (typeof image !== 'string' || !image || image.length > MAX_BASE64) {
+    return res.status(400).json({ error: 'Send one photo under 3 MB' });
+  }
+  if (!/^image\/(jpeg|png|webp)$/.test(mime)) return res.status(400).json({ error: 'Unsupported image type' });
+
+  try {
+    const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const interaction = await client.interactions.create({
+      model: MODEL,
+      store: false,
+      system_instruction: SYSTEM,
+      input: [
+        { type: 'image', data: image, mime_type: mime },
+        { type: 'text', text: 'Read this receipt.' },
+      ],
+      response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
+    });
+    const parsed = JSON.parse(interaction.output_text ?? '');
+    return res.status(200).json({ receipt: toReceipt(parsed), model: MODEL });
+  } catch (err) {
+    console.error('scan failed', err?.status ?? '', err?.message ?? err);
+    return res.status(502).json({ error: 'The AI could not read this photo' });
+  }
+}

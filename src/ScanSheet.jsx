@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Check, AlertTriangle, RotateCcw, ScanLine } from 'lucide-react';
-import { readReceipt } from './lib/ocr.js';
+import { readReceipt, readReceiptAI } from './lib/ocr.js';
 import { parseReceipt, effectiveTaxPct } from './lib/receipt.js';
 import { currency } from './lib/currencies.js';
 import { formatMoney } from './lib/split.js';
@@ -30,10 +30,18 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
     const url = URL.createObjectURL(file);
     setPreview(url);
     setState({ phase: 'reading', stage: 'Preparing photo', progress: 0 });
-    readReceipt(file, (p) => !cancelled && setState({ phase: 'reading', ...p }))
-      .then((text) => {
+    const progress = (p) => !cancelled && setState({ phase: 'reading', ...p });
+    // AI first; if it is unavailable (offline, not set up, error), read on the phone.
+    readReceiptAI(file, progress)
+      .then((r) => ({ r, text: '' }))
+      .catch(() =>
+        cancelled ? Promise.reject() : readReceipt(file, progress).then((text) => ({
+          r: parseReceipt(text, { decimals: currency(code).decimals }),
+          text,
+        })),
+      )
+      .then(({ r, text }) => {
         if (cancelled) return;
-        const r = parseReceipt(text, { decimals: currency(code).decimals });
         r.items = r.items.map((it) => ({ ...it, name: titleCase(it.name) }));
         r.name = r.name ? titleCase(r.name) : '';
         if (!r.items.length) setState({ phase: 'empty', text });
@@ -76,7 +84,7 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
               <div className="bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((state.progress ?? 0) * 100)}>
                 <div className="bar-fill" style={{ transform: `scaleX(${state.progress ?? 0})` }} />
               </div>
-              <span>Reading happens on your phone. The photo is not uploaded.</span>
+              <span>The photo is read by Google Gemini, or on your phone when offline. It is not saved.</span>
             </div>
           </div>
         )}
