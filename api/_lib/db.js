@@ -42,6 +42,8 @@ export async function loadGroup(code) {
 /** The leader, or the member who added this bill (they hold its key). */
 export function canEditBill(group, bill, req) {
   const key = req.headers['x-bill-key'];
+  // Someone the leader removed can no longer change the bills they added.
+  if (bill?.by && !group.members[bill.by]) return false;
   return !!key && !!bill?.keyHash && hashToken(key) === bill.keyHash;
 }
 
@@ -71,7 +73,7 @@ export function publicGroup(g, payments) {
     anyoneAdds: !!g.anyone_adds,
     members: g.members,
     // keyHash lets the member who added a bill change it later; it stays on the server.
-    bills: Object.fromEntries(Object.entries(g.bills ?? {}).map(([id, { keyHash: _k, ...b }]) => [id, b])),
+    bills: Object.fromEntries(Object.entries(g.bills ?? {}).map(([id, { keyHash, ...b }]) => [id, { ...b, byMember: !!keyHash }])),
     payments: (payments ?? []).map((p) => ({ id: p.id, from: p.from_id, to: p.to_id, amount: Number(p.amount), at: p.created_at })),
     updatedAt: g.updated_at,
   };

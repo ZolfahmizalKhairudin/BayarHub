@@ -78,6 +78,7 @@ export const api = {
   create: (body) => call('', { method: 'POST', body }),
   get: (code) => call(`/${code}`),
   update: (code, token, body) => call(`/${code}`, { method: 'PATCH', token, body }),
+  remove: (code, token) => call(`/${code}`, { method: 'DELETE', token }),
   // auth: { token } for the leader, { key } for the member who added the bill
   putBill: (code, auth, bill) => call(`/${code}/bills`, { method: 'PUT', ...auth, body: { bill } }),
   removeBill: (code, auth, id) => call(`/${code}/bills?id=${encodeURIComponent(id)}`, { method: 'DELETE', ...auth }),
@@ -86,11 +87,12 @@ export const api = {
   unpay: (code, id) => call(`/${code}/payments?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
-/** How this phone may change a group bill: as leader, with the bill's own key, or not at all. */
+/** How this phone may change a group bill: with the bill's own key (a member added it),
+ *  as the leader, or not at all. The server decides which one a bill accepts. */
 export function billAuth(entry, billId) {
-  if (entry?.token) return { token: entry.token };
   const key = entry?.keys?.[billId];
-  return key ? { key } : null;
+  if (key) return { key };
+  return entry?.token ? { token: entry.token } : null;
 }
 
 /** A random secret for a bill a member adds. */
@@ -147,6 +149,33 @@ export function groupBalances(group) {
   }
 
   return { net, transfers: settle(net, step), bills, notCounted };
+}
+
+/**
+ * Why `other` and `me` owe each other what they do, from me's side: + means other owes me.
+ * Lists each bill and payment between the two of them. `through` is what the group's netting
+ * moved via other people, so that the lines add up to the transfer shown.
+ */
+export function pairBreakdown(group, bal, me, other) {
+  const lines = [];
+  for (const b of bal.bills) {
+    if (b.payer === me) {
+      const s = b.shares.find((x) => x.id === other)?.amount ?? 0;
+      if (s > 0) lines.push({ kind: 'bill', bill: b.bill, amount: s, at: b.bill.createdAt });
+    } else if (b.payer === other) {
+      const s = b.shares.find((x) => x.id === me)?.amount ?? 0;
+      if (s > 0) lines.push({ kind: 'bill', bill: b.bill, amount: -s, at: b.bill.createdAt });
+    }
+  }
+  for (const p of group.payments ?? []) {
+    if (p.from === other && p.to === me) lines.push({ kind: 'paid', from: other, amount: -p.amount, at: Date.parse(p.at) });
+    else if (p.from === me && p.to === other) lines.push({ kind: 'paid', from: me, amount: p.amount, at: Date.parse(p.at) });
+  }
+  lines.sort((a, b) => a.at - b.at);
+  const sum = lines.reduce((s, l) => s + l.amount, 0);
+  const t = bal.transfers.find((x) => (x.from === other && x.to === me) || (x.from === me && x.to === other));
+  const owed = t ? (t.to === me ? t.amount : -t.amount) : 0;
+  return { lines, through: owed - sum, total: owed };
 }
 
 /** The fewest payments that settle everyone: biggest debtor pays biggest creditor. */

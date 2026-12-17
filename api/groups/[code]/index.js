@@ -1,5 +1,6 @@
 // GET   /api/groups/:code                          -> { group }
-// PATCH /api/groups/:code  (leader) { name?, currency?, closed?, removeMember? }
+// PATCH /api/groups/:code  (leader) { name?, currency?, closed?, removeMember?, anyoneAdds? }
+// DELETE /api/groups/:code (leader)  delete the group for everyone
 import { db, fail, handle, loadGroup, isAdmin, ping, publicGroup, CODE_RE, ID_RE } from '../../_lib/db.js';
 import { isCurrency } from '../../../src/lib/currencies.js';
 
@@ -44,6 +45,14 @@ export default handle(async (req, res) => {
     const { error } = await db().from('groups').update(patch).eq('code', code);
     if (error) throw error;
     await ping(code);
+    return res.status(200).json({ ok: true });
+  }
+
+  if (req.method === 'DELETE') {
+    if (!isAdmin(group, req)) return fail(res, 403, 'Only the group leader can delete the group');
+    const { error } = await db().from('groups').delete().eq('code', code); // payments go with it
+    if (error) throw error;
+    await ping(code); // open pages reload and find it gone
     return res.status(200).json({ ok: true });
   }
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp } from 'lucide-react';
+import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp, ScanQrCode } from 'lucide-react';
 import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js';
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { fetchRates, useRates } from './lib/rates.js';
 import { newBill, useBills, uid } from './lib/store.js';
-import { api, billAuth, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
+import { api, billAuth, forgetGroup, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
 import { groupCodeIn, useRoute } from './lib/route.js';
 import { GroupView } from './GroupView.jsx';
+import { QrScanSheet } from './QrScanSheet.jsx';
 import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
 import { ScanSheet } from './ScanSheet.jsx';
@@ -21,7 +22,7 @@ export const displayName = (p, i) => p.name.trim() || `Person ${i + 1}`;
 const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1');
 
 export default function App() {
-  const { bills, current: bill, updateBill, createBill, openBill, deleteBill, putBill, patchBill } = useBills();
+  const { bills, current: bill, updateBill, createBill, openBill, deleteBill, putBill, patchBill, deleteWhere } = useBills();
   const [path, navigate] = useRoute();
   const groupCode = groupCodeIn(path);
   const split = useMemo(() => computeSplit(bill), [bill]);
@@ -37,6 +38,7 @@ export default function App() {
   const conv = useMemo(() => (rate ? convertSplit(split, rate, convertTo) : null), [split, rate, convertTo]);
   const itemsSubtotal = useMemo(() => bill.items.reduce((s, it) => s + toCents(it.price) * (it.qty || 1), 0), [bill.items]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [scanQrOpen, setScanQrOpen] = useState(false);
   const [toast, setToastState] = useState(null);
   const setToast = (text, action) => setToastState(text ? { text, action, id: Date.now() } : null);
   const stripRef = useEdgeFade(bill.people.filter((_, i) => shown(i)).length);
@@ -396,6 +398,13 @@ export default function App() {
     navigate('/');
   };
 
+  // Forget a group on this phone, with its bills: they only made sense inside the group.
+  const leaveGroup = (code) => {
+    forgetGroup(code);
+    deleteWhere((b) => b.groupCode === code);
+    navigate('/');
+  };
+
   const removeBill = (id) => {
     const b = bills.find((x) => x.id === id);
     const auth = b?.groupCode ? billAuth(groupEntry(b.groupCode), id) : null;
@@ -444,15 +453,31 @@ export default function App() {
         navigate(`/g/${code}`);
       }}
       onStartGroup={startGroup}
+      onScanQr={() => {
+        setHistoryOpen(false);
+        setScanQrOpen(true);
+      }}
+    />
+  );
+
+  const qrEl = (
+    <QrScanSheet
+      open={scanQrOpen}
+      onClose={() => setScanQrOpen(false)}
+      onFound={(code) => {
+        setScanQrOpen(false);
+        navigate(`/g/${code}`);
+      }}
     />
   );
 
   if (groupCode)
     return (
       <>
-        <GroupView key={groupCode} code={groupCode} navigate={navigate} onAddBill={addGroupBill} onEditBill={editGroupBill} setToast={setToast} />
+        <GroupView key={groupCode} code={groupCode} navigate={navigate} onAddBill={addGroupBill} onEditBill={editGroupBill} onLeave={leaveGroup} setToast={setToast} />
         {toastEl}
         {historyEl}
+        {qrEl}
       </>
     );
 
@@ -466,9 +491,14 @@ export default function App() {
               hub
             </span>
           </span>
-          <button className="icon-btn on-shell" onClick={() => setHistoryOpen(true)} aria-label="Saved bills">
-            <History size={20} />
-          </button>
+          <span className="shell-actions">
+            <button className="icon-btn on-shell" onClick={() => setScanQrOpen(true)} aria-label="Scan a group's QR code" title="Join a group">
+              <ScanQrCode size={20} />
+            </button>
+            <button className="icon-btn on-shell" onClick={() => setHistoryOpen(true)} aria-label="Saved bills">
+              <History size={20} />
+            </button>
+          </span>
         </div>
         <input
           className="bill-name"
@@ -863,6 +893,7 @@ export default function App() {
       />
 
       {historyEl}
+      {qrEl}
     </div>
   );
 }

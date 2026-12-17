@@ -14,7 +14,9 @@ export default handle(async (req, res) => {
     const from = String(req.body?.from ?? '');
     const to = String(req.body?.to ?? '');
     const amount = Math.round(Number(req.body?.amount));
-    if (!group.members[from] || !group.members[to] || from === to) return fail(res, 400, 'Pick who paid whom');
+    // People the leader removed can still pay back, or be paid back, what the bills say.
+    const known = (id) => !!group.members[id] || Object.values(group.bills).some((b) => b.people?.some((p) => p.id === id));
+    if (!known(from) || !known(to) || from === to) return fail(res, 400, 'Pick who paid whom');
     if (!(amount > 0 && amount < 1e13)) return fail(res, 400, 'Bad amount');
     const { data, error } = await db().from('payments').insert({ group_code: code, from_id: from, to_id: to, amount }).select('id').single();
     if (error) throw error;

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Undo2, Users, X } from 'lucide-react';
 import { formatMoney } from './lib/split.js';
 import { currency } from './lib/currencies.js';
-import { api, cacheGroup, cachedGroup, forgetGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
+import { api, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
 import { uid } from './lib/store.js';
 import { Amount, noteColor } from './App.jsx';
 import { InviteSheet } from './InviteSheet.jsx';
 
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short' });
 
-export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
+export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setToast }) {
   // Start from the last copy on this phone (instant), then refresh.
   const [group, setGroup] = useState(() => cachedGroup(code));
   const [error, setError] = useState('');
@@ -101,10 +101,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                 {error === 'gone' && entry && (
                   <button
                     className="btn secondary md"
-                    onClick={() => {
-                      forgetGroup(code);
-                      navigate('/');
-                    }}
+                    onClick={() => onLeave(code)}
                   >
                     Remove from this phone
                   </button>
@@ -187,7 +184,8 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
   const showPicker = !me || picking;
   // The leader adds bills; when the group allows it, so can every member who has picked their name.
   const canAdd = !group.closed && (leader || (group.anyoneAdds && !!me));
-  const canEdit = (b) => leader || !!entry?.keys?.[b.id];
+  // Only whoever added a bill can change it: a member with its key, the leader for the rest.
+  const canEdit = (b) => (b.byMember ? !!entry?.keys?.[b.id] : leader);
   const whoAdds = group.anyoneAdds ? 'anyone in the group' : 'the leader';
 
   return (
@@ -298,6 +296,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                       <Who id={t.to} me={me} name={nameOf(t.to)} color={colorOf(t.to)} />
                     </span>
                     <span className="xfer-amt">{fmt(t.amount)}</span>
+                    {mine && <Breakdown group={group} bal={bal} me={me} t={t} nameOf={nameOf} fmt={fmt} />}
                     {(t.from === me || t.to === me || leader) && (
                       <button className="owner settle-tick" disabled={busy === key} onClick={() => pay(t)}>
                         <span className="swap-ico" aria-hidden>
@@ -429,15 +428,20 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                   {nameOf(m.id)}
                   {m.id === me && <em> (you)</em>}
                 </span>
-                {leader && !used.has(m.id) && m.id !== me && (
+                {leader && m.id !== me && (
                   <button
                     className="chip-x"
                     disabled={busy === `rm-${m.id}`}
-                    onClick={() => confirm(`Remove ${nameOf(m.id)} from the group?`) && run(`rm-${m.id}`, () => api.update(code, token, { removeMember: m.id }), null, (g) => {
+                    onClick={() =>
+                      confirm(
+                        used.has(m.id)
+                          ? `Kick ${nameOf(m.id)} out of the group? They can't add or change bills any more. Bills they're on stay, so what they owe or are owed still counts.`
+                          : `Kick ${nameOf(m.id)} out of the group?`,
+                      ) && run(`rm-${m.id}`, () => api.update(code, token, { removeMember: m.id }), null, (g) => {
                         const { [m.id]: _gone, ...members } = g.members;
                         return { ...g, members };
                       })}
-                    aria-label={`Remove ${nameOf(m.id)}`}
+                    aria-label={`Kick ${nameOf(m.id)}`}
                   >
                     <X size={16} />
                   </button>
@@ -447,7 +451,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
           </ul>
         </section>
 
-        <GroupSettings group={group} leader={leader} token={token} code={code} busy={busy} run={run} navigate={navigate} />
+        <GroupSettings group={group} leader={leader} token={token} code={code} busy={busy} run={run} onLeave={onLeave} setToast={setToast} />
       </main>
 
       <footer className="bar">
@@ -466,7 +470,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
   );
 }
 
-function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
+function GroupSettings({ group, leader, token, code, busy, run, onLeave, setToast }) {
   const [name, setName] = useState(group.name);
   useEffect(() => setName(group.name), [group.name]);
   return (
@@ -501,7 +505,7 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
             />
             <span>
               <strong>Everyone can add bills</strong>
-              <span className="check-sub">Members add what they paid. They can change only their own bills; you can change any.</span>
+              <span className="check-sub">Members add what they paid. Each bill can only be changed by whoever added it.</span>
             </span>
           </label>
           <button
@@ -516,16 +520,31 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
           </button>
         </>
       )}
-      <button
-        className="btn ghost md danger full"
-        onClick={() => {
-          if (!confirm(leader ? 'Remove this group from this phone? You will no longer be able to lead it or add bills.' : 'Remove this group from this phone? You can open the link again to come back.')) return;
-          forgetGroup(code);
-          navigate('/');
-        }}
-      >
-        Remove from this phone
-      </button>
+      {leader ? (
+        <button
+          className="btn ghost md danger full"
+          disabled={busy === 'delete'}
+          onClick={() => {
+            if (!confirm(`Delete "${group.name}" for everyone? All its bills, balances and payments are gone for good, on every phone. This can't be undone.`)) return;
+            run('delete', () => api.remove(code, token), () => {
+              onLeave(code);
+              setToast(`Deleted "${group.name}".`);
+            });
+          }}
+        >
+          {busy === 'delete' ? 'Deleting…' : 'Delete group'}
+        </button>
+      ) : (
+        <button
+          className="btn ghost md danger full"
+          onClick={() => {
+            if (!confirm('Leave this group? It goes from this phone, with any of its bills saved here. Your balance stays in the group, and you can come back with the link.')) return;
+            onLeave(code);
+          }}
+        >
+          Leave group
+        </button>
+      )}
     </section>
   );
 }
@@ -570,6 +589,45 @@ function GroupSkeleton() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** How the amount in your own payment box adds up: each bill and payment between you two. */
+function Breakdown({ group, bal, me, t, nameOf, fmt }) {
+  const other = t.from === me ? t.to : t.from;
+  const { lines, through } = pairBreakdown(group, bal, me, other);
+  // Read from the box's side: + adds to what is owed in the direction of the arrow.
+  const sign = t.to === me ? 1 : -1;
+  const who = nameOf(other);
+  const money = (v) => `${v * sign < 0 ? '−' : '+'}${fmt(Math.abs(v))}`;
+  if (!lines.length) return null;
+  return (
+    <ul className="xfer-lines" aria-label="How this adds up">
+      {lines.map((l, i) => (
+        <li key={i} className={l.amount * sign < 0 ? 'minus' : ''}>
+          <span>
+            {l.kind === 'bill' ? (
+              <>
+                <strong>{l.bill.name.trim() || 'Untitled bill'}</strong>
+                <small>{l.amount > 0 ? `You paid · ${who}’s share` : `${who} paid · your share`}</small>
+              </>
+            ) : (
+              <strong>{l.from === me ? `You paid ${who}` : `${who} paid you`}</strong>
+            )}
+          </span>
+          <span className="xfer-line-amt">{money(l.amount)}</span>
+        </li>
+      ))}
+      {Math.abs(through) > 0 && (
+        <li className={through * sign < 0 ? 'minus' : ''}>
+          <span>
+            <strong>Evened out with others</strong>
+            <small>so the group needs fewer payments</small>
+          </span>
+          <span className="xfer-line-amt">{money(through)}</span>
+        </li>
+      )}
+    </ul>
   );
 }
 

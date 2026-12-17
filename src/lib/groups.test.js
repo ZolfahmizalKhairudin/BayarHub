@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupBalances, settle } from './groups.js';
+import { groupBalances, pairBreakdown, settle } from './groups.js';
 
 const people = [
   { id: 'me', name: 'Me' },
@@ -57,5 +57,24 @@ describe('groupBalances', () => {
 
   it('rounds to whole units for whole-unit group currencies', () => {
     expect(settle({ a: 1234500, b: -1234500 }, 100)).toEqual([{ from: 'b', to: 'a', amount: 1234500 }]);
+  });
+});
+
+describe('pairBreakdown', () => {
+  it('lists the bills and payments between two people and adds up to their transfer', () => {
+    const group = {
+      currency: 'MYR',
+      bills: { a: equalBill('a', 90, 'me'), b: equalBill('b', 30, 'aina') },
+      payments: [{ id: 'p', from: 'hafiz', to: 'me', amount: 500, at: '2026-01-01' }],
+    };
+    const bal = groupBalances(group);
+    const aina = pairBreakdown(group, bal, 'me', 'aina');
+    expect(aina.lines.map((l) => l.amount)).toEqual([3000, -1000]);
+    expect(aina.total).toBe(1000); // aina pays me 10
+    expect(aina.through).toBe(-1000); // the other 10 is evened out through hafiz
+    const hafiz = pairBreakdown(group, bal, 'me', 'hafiz');
+    expect(hafiz.lines.map((l) => l.amount)).toEqual([3000, -500]);
+    expect(hafiz.total).toBe(3500);
+    expect(hafiz.lines.reduce((s, l) => s + l.amount, 0) + hafiz.through).toBe(hafiz.total);
   });
 });

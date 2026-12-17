@@ -75,6 +75,17 @@ export function useBills() {
       return { bills: [{ ...bill }, ...rest], currentId: bill.id };
     });
 
+  /** Delete every saved bill that matches, e.g. all bills of a group. */
+  const deleteWhere = (match) =>
+    setState((s) => {
+      const bills = s.bills.filter((b) => !match(b));
+      if (!bills.length) {
+        const bill = newBill();
+        return { bills: [bill], currentId: bill.id };
+      }
+      return { bills, currentId: bills.some((b) => b.id === s.currentId) ? s.currentId : bills[0].id };
+    });
+
   /** Change any saved bill, not only the open one. */
   const patchBill = (id, patch) =>
     setState((s) => ({ ...s, bills: s.bills.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
@@ -89,5 +100,5 @@ export function useBills() {
       return { bills, currentId: s.currentId === id ? bills[0].id : s.currentId };
     });
 
-  return { bills: state.bills, current, updateBill, createBill, openBill, deleteBill, putBill, patchBill };
+  return { bills: state.bills, current, updateBill, createBill, openBill, deleteBill, putBill, patchBill, deleteWhere };
 }

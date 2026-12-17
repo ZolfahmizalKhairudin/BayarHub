@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Plus, Trash2, Users, X } from 'lucide-react';
+import { ChevronRight, Plus, ScanQrCode, Trash2, Users, X } from 'lucide-react';
 import { CURRENCIES } from './lib/currencies.js';
 import { computeSplit, formatMoney } from './lib/split.js';
 import { settlement } from './lib/settle.js';
 
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-export function HistorySheet({ open, onClose, bills, currentId, current, currentTotal, groups, onOpen, onNew, onDelete, onOpenGroup, onStartGroup }) {
+export function HistorySheet({ open, onClose, bills, currentId, current, currentTotal, groups, onOpen, onNew, onDelete, onOpenGroup, onStartGroup, onScanQr }) {
   const ref = useRef(null);
   const [form, setForm] = useState(null); // { name, currency, withBill } while starting a group
   const [busy, setBusy] = useState(false);
@@ -114,9 +114,14 @@ export function HistorySheet({ open, onClose, bills, currentId, current, current
             </div>
           </form>
         ) : (
-          <button className="btn secondary full gap-top" onClick={startForm}>
-            <Users size={18} /> Start a group
-          </button>
+          <div className="btn-row gap-top">
+            <button className="btn secondary md" onClick={startForm}>
+              <Users size={18} /> Start a group
+            </button>
+            <button className="btn secondary md" onClick={onScanQr}>
+              <ScanQrCode size={18} /> Join with QR
+            </button>
+          </div>
         )}
         {groups.length > 0 && (
           <>
