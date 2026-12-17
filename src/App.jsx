@@ -7,6 +7,7 @@ import { useBills, uid } from './lib/store.js';
 import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
 import { ScanSheet } from './ScanSheet.jsx';
+import { renderSplitImage } from './lib/shareImage.js';
 
 const NOTE_COLORS = ['blue', 'green', 'red', 'orange', 'teal', 'purple'];
 const TAX_PRESETS = ['0', '6', '8', '10'];
@@ -26,7 +27,9 @@ export default function App() {
   const conv = useMemo(() => (rate ? convertSplit(split, rate, convertTo) : null), [split, rate, convertTo]);
   const itemsSubtotal = useMemo(() => bill.items.reduce((s, it) => s + toCents(it.price) * (it.qty || 1), 0), [bill.items]);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToastState] = useState(null);
+  const setToast = (text, action) => setToastState(text ? { text, action, id: Date.now() } : null);
+  const stripRef = useEdgeFade(bill.people.length);
   const [scanFile, setScanFile] = useState(null);
   const cameraRef = useRef(null);
   const uploadRef = useRef(null);
@@ -35,7 +38,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 2200);
+    const t = setTimeout(() => setToastState(null), toast.action ? 5000 : 2400);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -65,6 +68,15 @@ export default function App() {
     focusRef.current = `item-${id}`;
     updateBill((b) => ({ ...b, items: [...b.items, { id, name: '', price: '', qty: 1, sharedBy: [] }] }));
   };
+  const isBlank = (it) => !it.name.trim() && toCents(it.price) === 0;
+  const clearItems = () => {
+    const prev = bill.items;
+    updateBill((b) => ({ ...b, items: [] }));
+    setToast(`Cleared ${prev.length} item${prev.length === 1 ? '' : 's'}.`, {
+      label: 'Undo',
+      run: () => updateBill((b) => ({ ...b, items: [...prev, ...b.items] })),
+    });
+  };
   const removeItem = (id) => updateBill((b) => ({ ...b, items: b.items.filter((it) => it.id !== id) }));
   const toggleOwner = (item, pid) =>
     setItem(item.id, {
@@ -89,8 +101,9 @@ export default function App() {
     updateBill((b) => ({
       ...b,
       name: b.name.trim() ? b.name : r.name || b.name,
+      // Blank rows left over from manual entry would only get in the way.
       items: [
-        ...b.items,
+        ...b.items.filter((it) => !isBlank(it)),
         ...r.items.map((it) => ({
           id: uid(),
           name: it.name,
@@ -110,22 +123,80 @@ export default function App() {
     );
   };
 
+  // Pre-draw the share image so the tap can hand it to the share sheet at once
+  // (Safari only allows sharing directly inside the tap).
+  const imageRef = useRef(null);
+  const imageData = () => {
+    const css = getComputedStyle(document.documentElement);
+    return {
+      bill,
+      split,
+      conv,
+      people: bill.people.map((p, i) => ({
+        name: displayName(p, i),
+        color: css.getPropertyValue(`--note-${NOTE_COLORS[i % NOTE_COLORS.length]}`).trim() || '#888',
+      })),
+      rateNote: conv && rates.data?.date ? `1 ${cur} = ${fmtRate(conv.rate)} ${conv.currency}, ${rates.data.date}` : '',
+    };
+  };
+  useEffect(() => {
+    imageRef.current = null;
+    if (!(split.total > 0 && bill.people.length)) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      renderSplitImage(imageData())
+        .then((blob) => {
+          if (!cancelled) imageRef.current = blob;
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill, split, conv]);
+
   const share = async () => {
     const text = shareText(bill, split, conv, rates.data);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: bill.name || 'BayarHub split', text });
-        return;
+    const slug = (bill.name.trim() || 'split').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'split';
+    let blob = imageRef.current;
+    if (!blob) {
+      try {
+        blob = await renderSplitImage(imageData());
+      } catch {
+        blob = null;
       }
-    } catch (e) {
-      if (e?.name === 'AbortError') return;
     }
+    const file = blob && new File([blob], `bayarhub-${slug}.png`, { type: 'image/png' });
+
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: bill.name.trim() || 'BayarHub split' });
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+      }
+    }
+    // No file sharing here (most desktops): save the picture and copy the text.
+    if (file) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    let copied = false;
     try {
       await navigator.clipboard.writeText(text);
-      setToast('Split copied. Paste it in your group chat.');
+      copied = true;
     } catch {
-      setToast('Could not copy. Long-press the totals to copy them.');
+      /* clipboard blocked */
     }
+    setToast(file ? (copied ? 'Image saved, and the split text is copied.' : 'Image saved.') : copied ? 'Split copied. Paste it in your group chat.' : 'Could not share this split.');
   };
 
   const canShare = split.total > 0 && bill.people.length > 0;
@@ -164,11 +235,14 @@ export default function App() {
           )}
         </div>
         {bill.people.length > 0 && (
-          <ul className="strip" aria-label="Who pays what, summary">
+          <ul className="strip fade-x" ref={stripRef} aria-label="Who pays what, summary">
             {bill.people.map((p, i) => (
               <li key={p.id}>
                 <a className="mini" href={`#note-${p.id}`} style={{ '--c': noteColor(i) }}>
-                  <span className="mini-name">{displayName(p, i)}</span>
+                  <span className="mini-name">
+                    <span className="dot" aria-hidden />
+                    {displayName(p, i)}
+                  </span>
                   <span className="mini-total">
                     {fmt(split.people[i].total)}
                   </span>
@@ -200,6 +274,7 @@ export default function App() {
           <ul className="people">
             {bill.people.map((p, i) => (
               <li key={p.id} className="chip" style={{ '--c': noteColor(i) }}>
+                <span className="dot" aria-hidden />
                 <input
                   id={`person-${p.id}`}
                   value={p.name}
@@ -213,7 +288,7 @@ export default function App() {
                 />
                 {bill.people.length > 1 && (
                   <button className="chip-x" onClick={() => removePerson(p.id)} aria-label={`Remove ${displayName(p, i)}`}>
-                    <X size={16} strokeWidth={2.5} />
+                    <X size={16} />
                   </button>
                 )}
               </li>
@@ -242,12 +317,12 @@ export default function App() {
                 aria-label={`Bill amount before tax, in ${currency(cur).name}`}
               />
             </label>
-            <div className="scan-btns compact">
-              <button className="scan-btn alt" onClick={() => pickPhoto('camera')}>
-                <Camera size={18} aria-hidden /> Scan
+            <div className="btn-row">
+              <button className="btn secondary md" onClick={() => pickPhoto('camera')}>
+                <Camera size={18} aria-hidden /> Scan receipt
               </button>
-              <button className="scan-btn alt" onClick={() => pickPhoto('upload')}>
-                <ImageUp size={18} aria-hidden /> Upload
+              <button className="btn secondary md" onClick={() => pickPhoto('upload')}>
+                <ImageUp size={18} aria-hidden /> Upload photo
               </button>
             </div>
             {bill.items.length > 0 && (
@@ -259,15 +334,23 @@ export default function App() {
         ) : (
           <section className="panel" aria-labelledby="items-h">
             <div className="panel-head">
-              <h2 id="items-h">Items</h2>
-              <span className="hint">tap who had it</span>
+              <h2 id="items-h">
+                Items {bill.items.length > 0 && <span className="count">{bill.items.length}</span>}
+              </h2>
+              {bill.items.length > 0 ? (
+                <button className="btn ghost md danger" onClick={clearItems}>
+                  <Trash2 size={17} aria-hidden /> Clear all
+                </button>
+              ) : (
+                <span className="hint">tap who had it</span>
+              )}
             </div>
-            <div className="scan-btns">
-              <button className="scan-btn" onClick={() => pickPhoto('camera')}>
-                <Camera size={20} aria-hidden /> Scan receipt
+            <div className="btn-row scan-btns">
+              <button className={`btn md ${bill.items.length ? 'secondary' : 'primary'}`} onClick={() => pickPhoto('camera')}>
+                <Camera size={18} aria-hidden /> Scan receipt
               </button>
-              <button className="scan-btn alt" onClick={() => pickPhoto('upload')}>
-                <ImageUp size={20} aria-hidden /> Upload photo
+              <button className="btn secondary md" onClick={() => pickPhoto('upload')}>
+                <ImageUp size={18} aria-hidden /> Upload photo
               </button>
             </div>
             {bill.items.length === 0 && (
@@ -335,7 +418,10 @@ export default function App() {
                             onClick={() => toggleOwner(it, p.id)}
                             title={displayName(p, i)}
                           >
-                            {on && <Check size={14} strokeWidth={3} aria-hidden />}
+                            <span className="dot swap-out" aria-hidden />
+                            <span className="swap-ico" aria-hidden>
+                              <Check size={14} />
+                            </span>
                             {displayName(p, i)}
                           </button>
                         );
@@ -346,7 +432,7 @@ export default function App() {
                 );
               })}
             </ul>
-            <button className="add-row" onClick={addItem}>
+            <button className="btn ghost md start" onClick={addItem}>
               <Plus size={18} /> Add item
             </button>
           </section>
@@ -419,14 +505,24 @@ export default function App() {
             <Plus size={18} /> Item
           </button>
         )}
-        <button className="btn primary" onClick={share} disabled={!canShare}>
+        <button className="btn primary grow" onClick={share} disabled={!canShare}>
           <Share2 size={18} /> Share split
         </button>
       </footer>
 
       {toast && (
-        <div className="toast" role="status">
-          {toast}
+        <div className="toast" role="status" key={toast.id}>
+          <span>{toast.text}</span>
+          {toast.action && (
+            <button
+              onClick={() => {
+                toast.action.run();
+                setToastState(null);
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
         </div>
       )}
 
@@ -472,7 +568,10 @@ function Note({ person, index, share, mode, rate, fmt, code, conv }) {
     <li className="note" id={`note-${person.id}`} style={{ '--c': noteColor(index) }}>
       <Guilloche seed={index} />
       <button className="note-face" onClick={() => hasLines && setOpen((o) => !o)} aria-expanded={hasLines ? open : undefined} disabled={!hasLines}>
-        <span className="note-name">{name}</span>
+        <span className="note-name">
+          <span className="dot" aria-hidden />
+          {name}
+        </span>
         <Amount cents={share.total} code={code} className="note-total" />
         {conv && <span className="note-conv">≈ {conv}</span>}
         <span className="note-meta">
@@ -555,6 +654,7 @@ function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
       </optgroup>
     ));
   const { status, data } = rates;
+  const quickRef = useEdgeFade(cur);
   const loading = status === 'loading';
   return (
     <section className="panel" aria-labelledby="cur-h">
@@ -577,7 +677,7 @@ function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
           </select>
         </label>
       </div>
-      <div className="quick" role="group" aria-label="Quick convert">
+      <div className="quick fade-x" ref={quickRef} role="group" aria-label="Quick convert">
         {QUICK_CONVERT.filter((c) => c !== cur).map((c) => (
           <button key={c} className={convertTo === c ? 'preset on' : 'preset'} aria-pressed={convertTo === c} onClick={() => onConvert(convertTo === c ? '' : c)}>
             {c}
@@ -618,4 +718,27 @@ function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
       )}
     </section>
   );
+}
+
+/** Marks a horizontal scroller with data-more-l / data-more-r so CSS fades only the side with more content. */
+function useEdgeFade(dep) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      el.toggleAttribute('data-more-l', el.scrollLeft > 2);
+      el.toggleAttribute('data-more-r', el.scrollLeft < max - 2);
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      ro.disconnect();
+    };
+  }, [dep]);
+  return ref;
 }

@@ -110,7 +110,9 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
                   <label className={picked[i] ? 'scan-row on' : 'scan-row'}>
                     <input type="checkbox" checked={picked[i]} onChange={() => setPicked((p) => p.map((v, j) => (j === i ? !v : v)))} />
                     <span className="tick" aria-hidden>
-                      {picked[i] && <Check size={14} strokeWidth={3} />}
+                      <span className="swap-ico">
+                        <Check size={14} />
+                      </span>
                     </span>
                     <span className="scan-name">
                       {it.name}
@@ -130,7 +132,7 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
                 <div className={matches ? 'ok' : 'off'}>
                   <dt>Receipt subtotal</dt>
                   <dd>
-                    {matches && <Check size={14} strokeWidth={3} aria-label="matches" />} {money(receiptSub)}
+                    {matches && <Check size={14} aria-label="matches" />} {money(receiptSub)}
                   </dd>
                 </div>
               )}
