@@ -38,7 +38,7 @@ Built for the table, not the spreadsheet: one-handed entry on a phone, item-leve
 
 ## Brand Commitments
 
-Name: BayarHub. No other assets yet.
+Name: BayarHub. Logo (user-supplied, 17 Dec 2026): "Bayar" in white bold sans on a black bar, "hub" in black on a rounded orange (#f7971d) tab. The app shell is black with orange as the action colour. Note: the logo is a deliberate parody of an existing adult-site logo; trademark risk was flagged to the user.
 
 ## Evidence on Hand
 

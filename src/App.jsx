@@ -94,8 +94,11 @@ export default function App() {
     <div className="app">
       <header className="shell">
         <div className="shell-top">
-          <span className="wordmark">
-            Bayar<b>Hub</b>
+          <span className="logo" role="img" aria-label="BayarHub">
+            <span aria-hidden>Bayar</span>
+            <span className="hub" aria-hidden>
+              hub
+            </span>
           </span>
           <button className="icon-btn on-shell" onClick={() => setHistoryOpen(true)} aria-label="Saved bills">
             <History size={20} />

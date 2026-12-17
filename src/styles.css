@@ -1,16 +1,20 @@
 @import '@fontsource-variable/archivo/wdth.css';
 
 :root {
-  --ground: #e9eeec;
-  --surface: #f8faf9;
-  --line: #cfd8d5;
-  --ink: #12262b;
-  --ink-2: #44585c;
-  --ink-3: #55676b;
-  --shell: #0e3b40;
-  --shell-2: #15525a;
-  --on-shell: #e8f3f1;
-  --on-shell-2: #a9c8c5;
+  /* BayarHub logo: black bar, white type, black "hub" on an orange tab */
+  --ground: #ebebea;
+  --surface: #fafaf9;
+  --line: #d3d3d1;
+  --ink: #111111;
+  --ink-2: #444444;
+  --ink-3: #5c5c5c;
+  --shell: #000000;
+  --shell-2: #111111;
+  --on-shell: #ffffff;
+  --on-shell-2: #b4b4b4;
+  --hub: #f7971d;
+  --hub-hover: #ffa83d;
+  --on-hub: #000000;
   --warn: #a85a00;
   --warn-bg: #fdf0dc;
 
@@ -48,7 +52,7 @@ body {
   overscroll-behavior-y: none;
 }
 ::selection {
-  background: color-mix(in oklab, var(--shell) 25%, transparent);
+  background: color-mix(in oklab, var(--hub) 45%, transparent);
 }
 button,
 input {
@@ -150,7 +154,7 @@ h2 {
   color: var(--on-shell);
   padding: calc(env(safe-area-inset-top) + 8px) var(--pad) 14px;
   border-radius: 0 0 22px 22px;
-  box-shadow: 0 6px 18px -8px rgb(14 59 64 / 0.5);
+  box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.5);
 }
 .shell-top {
   display: flex;
@@ -158,16 +162,21 @@ h2 {
   justify-content: space-between;
   height: 40px;
 }
-.wordmark {
-  font-stretch: 112%;
-  font-weight: 500;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-  color: var(--on-shell-2);
-}
-.wordmark b {
-  color: var(--on-shell);
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 19px;
   font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  color: var(--on-shell);
+}
+.logo .hub {
+  background: var(--hub);
+  color: var(--on-hub);
+  padding: 3px 5px 4px;
+  border-radius: 5px;
 }
 .bill-name {
   display: block;
@@ -233,7 +242,7 @@ h2 {
 .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #dbe3e0;
+  background: #dcdcda;
   border-radius: 12px;
   padding: 4px;
 }
@@ -587,9 +596,9 @@ h2 {
   color: var(--ink-2);
 }
 .preset.on {
-  background: var(--shell);
-  border-color: var(--shell);
-  color: var(--on-shell);
+  background: var(--hub);
+  border-color: var(--hub);
+  color: var(--on-hub);
 }
 
 /* ---------- results: the notes ---------- */
@@ -791,11 +800,12 @@ h2 {
 }
 .btn.primary {
   flex: 1;
-  background: var(--shell);
-  color: var(--on-shell);
+  background: var(--hub);
+  color: var(--on-hub);
 }
 .btn.primary:disabled {
-  opacity: 0.4;
+  background: #d6d6d4;
+  color: #6b6b6b;
 }
 .btn.secondary {
   background: var(--surface);
@@ -846,7 +856,7 @@ h2 {
   animation: sheet-in 340ms var(--ease);
 }
 .sheet::backdrop {
-  background: rgb(10 30 34 / 0.45);
+  background: rgb(0 0 0 / 0.5);
 }
 @keyframes sheet-in {
   from {
@@ -936,7 +946,7 @@ h2 {
     background: rgb(255 255 255 / 0.1);
   }
   .btn.primary:hover:not(:disabled) {
-    background: var(--shell-2);
+    background: var(--hub-hover);
   }
   .owner:not(.on):hover {
     background: color-mix(in oklab, var(--c, var(--ink)) 8%, transparent);
@@ -1053,7 +1063,7 @@ h2 {
   margin: 10px 0 6px;
   padding: 8px 4px 8px 12px;
   border-radius: var(--r-sm);
-  background: color-mix(in oklab, var(--shell) 8%, var(--surface));
+  background: color-mix(in oklab, var(--ink) 5%, var(--surface));
 }
 .rate-line > div {
   display: flex;
@@ -1090,4 +1100,15 @@ h2 {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* on the black shell, focus and caret take the hub orange */
+.shell :focus-visible {
+  outline-color: var(--hub);
+}
+.bill-name {
+  caret-color: var(--hub);
+}
+.bill-name:focus {
+  border-bottom-color: var(--hub);
 }
