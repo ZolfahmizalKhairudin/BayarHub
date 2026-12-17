@@ -210,6 +210,26 @@ export function pairBreakdown(group, bal, me, other) {
   return { lines, through: owed - sum, total: owed };
 }
 
+/**
+ * Everyone's totals for the leaderboard: own share of every counted bill (spent), what they
+ * paid at the till (paid), and where they stand now (net: + is owed money, - still owes).
+ * Sorted by spent, biggest first.
+ */
+export function leaderboard(bal) {
+  const by = {};
+  const row = (id) => (by[id] ??= { id, spent: 0, paid: 0, bills: 0, net: 0 });
+  for (const [id, v] of Object.entries(bal.net)) row(id).net = v;
+  for (const b of bal.bills) {
+    row(b.payer).paid += b.total;
+    for (const s of b.shares) {
+      if (s.amount <= 0) continue;
+      row(s.id).spent += s.amount;
+      row(s.id).bills += 1;
+    }
+  }
+  return Object.values(by).sort((a, b) => b.spent - a.spent || b.paid - a.paid);
+}
+
 /** The fewest payments that settle everyone: biggest debtor pays biggest creditor. */
 export function settle(net, step = 1) {
   const debtors = [];

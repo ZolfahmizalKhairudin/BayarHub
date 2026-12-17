@@ -28,11 +28,22 @@ create table if not exists public.payments (
 );
 create index if not exists payments_group_idx on public.payments (group_code);
 
+-- Phones that asked for a notification when a group gets a new bill.
+create table if not exists public.push_subs (
+  group_code  text not null references public.groups (code) on delete cascade,
+  endpoint    text not null,                    -- the phone's push address
+  member_id   text,                             -- who they are in the group (not told about their own bills)
+  sub         jsonb not null,                   -- the full push subscription
+  created_at  timestamptz not null default now(),
+  primary key (group_code, endpoint)
+);
+
 -- Added later: lets every member add the bills they paid, not only the leader.
 alter table public.groups add column if not exists anyone_adds boolean not null default false;
 
 alter table public.groups   enable row level security;
 alter table public.payments enable row level security;
+alter table public.push_subs enable row level security;
 
 -- Add or replace one bill, and make sure everyone on it is a member.
 -- Done in one statement so two quick saves can never undo each other.

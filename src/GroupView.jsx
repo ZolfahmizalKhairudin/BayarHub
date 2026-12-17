@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Undo2, Users, X } from 'lucide-react';
-import { formatMoney, toCents } from './lib/split.js';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Settings, Undo2, Users, X } from 'lucide-react';
+import { computeSplit, formatMoney, toCents } from './lib/split.js';
+import { disablePush, enablePush, pushOn, pushSupport } from './lib/push.js';
 import { currency } from './lib/currencies.js';
-import { api, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
+import { api, leaderboard, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
 import { uid } from './lib/store.js';
 import { Amount, noteColor } from './App.jsx';
 import { InviteSheet } from './InviteSheet.jsx';
@@ -15,12 +16,16 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
   const [error, setError] = useState('');
   const [entry, setEntry] = useState(() => groupEntry(code));
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState(null); // expanded bill id
   const [joinName, setJoinName] = useState('');
   const [picking, setPicking] = useState(false);
   const loaded = useRef(false);
-  const seq = useRef(0);
+  const seq = useRef(0); // newest request wins; an older reply never overwrites a newer state
+  // Bills we've already shown, to point out new ones (from the copy on this phone, if any).
+  const knownBills = useRef(group ? new Set(Object.keys(group.bills)) : null);
+  const who = useRef({ me: null, leader: false });
   // Breakdown in your own payment box: hidden until you open it (remembered on this phone).
   const [showBd, setShowBd] = useState(() => localStorage.getItem('bayarhub:breakdown') === 'shown');
   const toggleBd = () =>
@@ -46,6 +51,29 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
       setError('');
       cacheGroup(group);
       onGroup?.(group);
+      // A bill someone else added since we last looked: say so.
+      if (knownBills.current) {
+        const fresh = Object.values(group.bills).filter(
+          (b) => !knownBills.current.has(b.id) && b.by !== who.current.me && !(who.current.leader && !b.byMember),
+        );
+        if (fresh.length) {
+          const b = fresh[fresh.length - 1];
+          const by = group.members[b.by]?.name;
+          setToast(
+            fresh.length > 1
+              ? `${fresh.length} new bills in ${group.name}.`
+              : `New bill${by ? ` from ${by}` : ''}: ${b.name.trim() || 'Untitled'}, ${formatMoney(computeSplit(b).total, b.currency)}.`,
+            {
+              label: 'View',
+              run: () => {
+                setOpen(b.id);
+                setTimeout(() => document.getElementById(`gbill-${b.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+              },
+            },
+          );
+        }
+      }
+      knownBills.current = new Set(Object.keys(group.bills));
       setEntry(rememberGroup({ code, name: group.name, currency: group.currency }));
     } catch (e) {
       if (mine !== seq.current) return;
@@ -131,7 +159,9 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
   const cur = group.currency;
   const fmt = (c) => formatMoney(c, cur);
   const members = memberList(group);
-  const colorOf = (id) => noteColor(Math.max(0, members.findIndex((m) => m.id === id)));
+  // One colour per person: members in join order, then anyone else on a bill (e.g. someone kicked).
+  const colorIds = [...new Set([...members.map((m) => m.id), ...Object.values(group.bills).flatMap((b) => b.people.map((p) => p.id))])];
+  const colorOf = (id) => noteColor(Math.max(0, colorIds.indexOf(id)));
   const billNames = {};
   for (const b of Object.values(group.bills)) for (const p of b.people) if (p.name.trim()) billNames[p.id] = p.name.trim();
   const nameOf = (id) => group.members[id]?.name?.trim() || billNames[id] || 'Someone';
@@ -207,6 +237,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
   };
 
   const showPicker = !me || picking;
+  who.current = { me, leader };
   // The leader adds bills; when the group allows it, so can every member who has picked their name.
   const canAdd = !group.closed && (leader || (group.anyoneAdds && !!me));
   // Only whoever added a bill can change it: a member with its key, the leader for the rest.
@@ -221,9 +252,14 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
             <ArrowLeft size={20} />
           </button>
           <Logo />
-          <button className="icon-btn on-shell" onClick={() => setInviteOpen(true)} aria-label="Invite people">
-            <QrCode size={20} />
-          </button>
+          <span className="shell-actions">
+            <button className="icon-btn on-shell" onClick={() => setInviteOpen(true)} aria-label="Invite people">
+              <QrCode size={20} />
+            </button>
+            <button className="icon-btn on-shell" onClick={() => setSettingsOpen(true)} aria-label={leader ? 'Group settings' : 'Group options'}>
+              <Settings size={20} />
+            </button>
+          </span>
         </div>
         <h1 className="group-name">
           {group.name}
@@ -353,6 +389,8 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
           )}
         </section>
 
+        <Leaderboard rows={leaderboard(bal)} me={me} nameOf={nameOf} colorOf={colorOf} fmt={fmt} />
+
         <section className="panel" aria-labelledby="gbills-h">
           <div className="panel-head">
             <h2 id="gbills-h">
@@ -367,7 +405,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
               const isOpen = open === b.id;
               const myShare = x.counted && me ? x.shares.find((s) => s.id === me)?.amount ?? 0 : null;
               return (
-                <li key={b.id} className={x.counted ? 'gbill' : 'gbill warn'}>
+                <li key={b.id} id={`gbill-${b.id}`} className={x.counted ? 'gbill' : 'gbill warn'}>
                   <button className="gbill-face" onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen}>
                     <span className="bill-title">{b.name.trim() || 'Untitled bill'}</span>
                     <span className="bill-sub">
@@ -526,7 +564,19 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
           </ul>
         </section>
 
-        <GroupSettings group={group} leader={leader} token={token} code={code} busy={busy} run={run} onLeave={onLeave} setToast={setToast} />
+        <GroupSettings
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          group={group}
+          leader={leader}
+          token={token}
+          code={code}
+          busy={busy}
+          run={run}
+          onLeave={onLeave}
+          setToast={setToast}
+          me={me}
+        />
       </main>
 
       <footer className="bar">
@@ -545,15 +595,29 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
   );
 }
 
-function GroupSettings({ group, leader, token, code, busy, run, onLeave, setToast }) {
+/** Group settings in a sheet, opened from the gear in the header. */
+function GroupSettings({ open, onClose, group, leader, token, code, busy, run, onLeave, setToast, me }) {
+  const ref = useRef(null);
   const [name, setName] = useState(group.name);
   useEffect(() => setName(group.name), [group.name]);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
   return (
-    <section className="panel" aria-labelledby="gset-h">
-      <div className="panel-head">
-        <h2 id="gset-h">{leader ? 'Group settings' : 'This phone'}</h2>
-        {leader && <span className="hint">only you, the leader</span>}
-      </div>
+    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-labelledby="gset-h">
+      <div className="sheet-inner">
+        <div className="sheet-head">
+          <h2 id="gset-h">{leader ? 'Group settings' : 'Group'}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="gset">
+        <NotifyRow code={code} pushKey={group.pushKey} me={me} setToast={setToast} />
+        {leader && <p className="hint left">Only you, the leader, can change these.</p>}
       {leader && (
         <>
           <form
@@ -620,7 +684,9 @@ function GroupSettings({ group, leader, token, code, busy, run, onLeave, setToas
           Leave group
         </button>
       )}
-    </section>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -667,6 +733,72 @@ function GroupSkeleton() {
   );
 }
 
+const BOARDS = [
+  { key: 'spent', label: 'Spent', hint: 'own share of every bill', value: (r) => r.spent, top: 'top spender', none: 'Nobody has spent anything yet.' },
+  { key: 'paid', label: 'Paid', hint: 'paid at the till', value: (r) => r.paid, top: 'paid the most', none: 'Nobody is set as paying a bill yet.' },
+  { key: 'owes', label: 'Owes', hint: 'still has to pay', value: (r) => -r.net, top: 'owes the most', none: 'Nobody owes anything. All settled!' },
+  { key: 'owed', label: 'Owed', hint: 'still to get back', value: (r) => r.net, top: 'owed the most', none: 'Nobody is owed anything. All settled!' },
+];
+
+/** Leaderboard with a choice of category. Bars are relative to the top of the list. */
+function Leaderboard({ rows: all, me, nameOf, colorOf, fmt }) {
+  const [key, setKey] = useState(() => localStorage.getItem('bayarhub:board') || 'spent');
+  const board = BOARDS.find((b) => b.key === key) ?? BOARDS[0];
+  if (all.filter((r) => r.spent > 0).length < 2) return null;
+  const pick = (k) => {
+    setKey(k);
+    try {
+      localStorage.setItem('bayarhub:board', k);
+    } catch {
+      /* not remembered */
+    }
+  };
+  const rows = all
+    .map((r) => ({ ...r, v: Math.round(board.value(r)) }))
+    .filter((r) => r.v > 0)
+    .sort((a, b) => b.v - a.v);
+  const top = rows[0]?.v ?? 1;
+  return (
+    <section className="panel" aria-labelledby="lb-h">
+      <div className="panel-head">
+        <h2 id="lb-h">Leaderboard</h2>
+        <span className="hint">{board.hint}</span>
+      </div>
+      <div className="segmented lb-tabs" role="group" aria-label="Leaderboard category">
+        {BOARDS.map((b) => (
+          <button key={b.key} className={b.key === board.key ? 'seg on' : 'seg'} aria-pressed={b.key === board.key} onClick={() => pick(b.key)}>
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {!rows.length && <p className="hint left lb-none">{board.none}</p>}
+      <ol className="lb">
+        {rows.map((r, i) => (
+          <li key={r.id} className={r.id === me ? 'me' : ''} style={{ '--c': colorOf(r.id) }}>
+            <span className="lb-rank" aria-label={`Number ${i + 1}`}>
+              {i + 1}
+            </span>
+            <span className="lb-who">
+              <span className="lb-name">
+                {r.id === me ? 'You' : nameOf(r.id)}
+                {i === 0 && rows.length > 1 && <span className="lb-crown"> · {board.top}</span>}
+              </span>
+              <span className="lb-bar" aria-hidden>
+                <span style={{ width: `${Math.max(4, (r.v / top) * 100)}%` }} />
+              </span>
+              <small>
+                {r.bills} bill{r.bills === 1 ? '' : 's'}
+                {r.paid > 0 ? ` · paid ${fmt(r.paid)} upfront` : ''}
+              </small>
+            </span>
+            <span className="lb-amt">{fmt(r.v)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** How the amount in your own payment box adds up: each bill and payment between you two. */
 function Breakdown({ id, group, bal, me, t, nameOf, fmt }) {
   const other = t.from === me ? t.to : t.from;
@@ -703,6 +835,46 @@ function Breakdown({ id, group, bal, me, t, nameOf, fmt }) {
         </li>
       )}
     </ul>
+  );
+}
+
+/** "Notify me about new bills": a phone notification even when BayarHub is closed. */
+function NotifyRow({ code, pushKey, me, setToast }) {
+  const [on, setOn] = useState(() => pushSupport() === 'ok' && pushOn(code));
+  const [busy, setBusy] = useState(false);
+  if (!pushKey) return null; // not set up on the server yet
+  const support = pushSupport();
+  const toggle = async (want) => {
+    setBusy(true);
+    try {
+      if (want) await enablePush(code, pushKey, me);
+      else await disablePush(code);
+      setOn(want);
+      if (want) setToast('You’ll get a notification when there’s a new bill.');
+    } catch (e) {
+      setToast(e.message || 'Couldn’t turn on notifications.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="notify-row">
+      {support === 'ok' ? (
+        <label className="check-row">
+          <input type="checkbox" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
+          <span>
+            <strong>Notify me about new bills</strong>
+            <span className="check-sub">A notification on this phone when someone adds a bill, even with BayarHub closed.</span>
+          </span>
+        </label>
+      ) : (
+        <p className="hint left">
+          {support === 'ios-install'
+            ? 'To get notified about new bills on iPhone: tap Share, then Add to Home Screen, and open BayarHub from there.'
+            : 'This browser can’t show notifications.'}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -71,6 +71,8 @@ export function publicGroup(g, payments) {
     currency: g.currency,
     closed: g.closed,
     anyoneAdds: !!g.anyone_adds,
+    // Public half of the push key, so phones can sign up for notifications (null: not set up).
+    pushKey: process.env.VAPID_PUBLIC_KEY || null,
     members: g.members,
     // keyHash lets the member who added a bill change it later; it stays on the server.
     bills: Object.fromEntries(Object.entries(g.bills ?? {}).map(([id, { keyHash, ...b }]) => [id, { ...b, byMember: !!keyHash }])),
@@ -123,4 +125,34 @@ export function handle(fn) {
       return fail(res, err?.status ?? 500, err?.status ? err.message : 'Something went wrong');
     }
   };
+}
+
+/**
+ * Send a phone notification to everyone in the group who asked for one, except `except`.
+ * Quietly does nothing when push isn't set up. Drops phones that have gone away.
+ */
+export async function notifyGroup(code, { except, title, body, url, tag }) {
+  const pub = process.env.VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pub || !priv) return;
+  try {
+    const { default: webpush } = await import('web-push');
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://bayarhub.vercel.app', pub, priv);
+    const { data: subs, error } = await db().from('push_subs').select('endpoint, member_id, sub').eq('group_code', code);
+    if (error) throw error;
+    const payload = JSON.stringify({ title, body, url, tag });
+    const gone = [];
+    await Promise.allSettled(
+      (subs ?? [])
+        .filter((s) => !except || s.member_id !== except)
+        .map((s) =>
+          webpush.sendNotification(s.sub, payload, { TTL: 60 * 60 * 24, urgency: 'normal' }).catch((err) => {
+            if (err?.statusCode === 404 || err?.statusCode === 410) gone.push(s.endpoint);
+          }),
+        ),
+    );
+    if (gone.length) await db().from('push_subs').delete().eq('group_code', code).in('endpoint', gone);
+  } catch (err) {
+    console.error('push failed', err?.message ?? err);
+  }
 }

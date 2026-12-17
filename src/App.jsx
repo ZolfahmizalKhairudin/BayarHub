@@ -341,7 +341,8 @@ export default function App() {
   useEffect(() => {
     if (!gAuth || !gEntry?.currency) return;
     if (!(split.total > 0) && !bill.groupSynced) return; // don't fill the group with empty bills
-    const t = setTimeout(() => pushGroup(), 700);
+    // A brand-new bill waits for a pause in typing: its first save tells everyone's phone about it.
+    const t = setTimeout(() => pushGroup(), bill.groupSynced ? 700 : 4000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bill, gAuth?.token, gAuth?.key, gEntry?.currency]);
@@ -566,7 +567,13 @@ export default function App() {
               Part of <strong>{gEntry?.name ?? 'a group'}</strong>
               {!bill.paidBy && split.total > 0 ? '. Pick who paid so it counts.' : ''}
             </span>
-            <button className="btn secondary md" onClick={() => navigate(`/g/${bill.groupCode}`)}>
+            <button
+              className="btn secondary md"
+              onClick={() => {
+                if (gAuth && split.total > 0) pushGroup();
+                navigate(`/g/${bill.groupCode}`);
+              }}
+            >
               Back to group
             </button>
           </div>

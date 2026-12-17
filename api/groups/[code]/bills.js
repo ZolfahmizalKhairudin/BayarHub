@@ -3,7 +3,8 @@
 // A bill can be changed or removed only by whoever added it: the leader's bills with the
 // leader's token, a member's bills with the key (X-Bill-Key) they sent when adding it.
 // Members can add bills when the leader allows it.
-import { db, fail, handle, loadGroup, isAdmin, canEditBill, hashToken, ping, cleanBill, CODE_RE, ID_RE } from '../../_lib/db.js';
+import { db, fail, handle, loadGroup, isAdmin, canEditBill, hashToken, ping, notifyGroup, cleanBill, CODE_RE, ID_RE } from '../../_lib/db.js';
+import { computeSplit, formatMoney } from '../../../src/lib/split.js';
 
 export default handle(async (req, res) => {
   const code = String(req.query.code ?? '');
@@ -38,6 +39,18 @@ export default handle(async (req, res) => {
     const { error } = await db().rpc('group_put_bill', { p_code: code, p_bill: bill });
     if (error) throw error;
     await ping(code);
+    if (!old) {
+      // A new bill: tell everyone else's phone.
+      const who = group.members[bill.by]?.name || 'Someone';
+      const total = formatMoney(computeSplit(bill).total, bill.currency);
+      await notifyGroup(code, {
+        except: bill.by || undefined,
+        title: `New bill in ${group.name}`,
+        body: `${who} added ${bill.name.trim() ? `"${bill.name.trim()}", ` : 'a bill, '}${total}. Tap to see your share.`,
+        url: `/g/${code}`,
+        tag: `bill-${bill.id}`,
+      });
+    }
     return res.status(200).json({ ok: true });
   }
 

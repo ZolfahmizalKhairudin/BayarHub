@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyClaims, groupBalances, lastClaim, pairBreakdown, settle } from './groups.js';
+import { applyClaims, groupBalances, lastClaim, leaderboard, pairBreakdown, settle } from './groups.js';
 
 const people = [
   { id: 'me', name: 'Me' },
@@ -106,5 +106,17 @@ describe('applyClaims', () => {
     const group = { currency: 'MYR', members: {}, payments: [], bills: { x: { ...bill, claims: { i1: { aina: { on: true, at: 1 } } } } } };
     // Rice 10 now split me/aina: aina owes 5 + tea 2
     expect(groupBalances(group).net).toEqual({ me: 700, aina: -700 });
+  });
+});
+
+describe('leaderboard', () => {
+  it('ranks by each person\'s own share, and tracks what they paid', () => {
+    const group = { currency: 'MYR', members: {}, payments: [], bills: { a: equalBill('a', 90, 'me'), b: equalBill('b', 30, 'aina', { people: [{ id: 'aina', name: 'Aina' }, { id: 'hafiz', name: 'Hafiz' }] }) } };
+    const rows = leaderboard(groupBalances(group)).filter((r) => r.spent > 0);
+    expect(rows.map((r) => [r.id, r.spent, r.paid])).toEqual([
+      ['aina', 4500, 3000],
+      ['hafiz', 4500, 0],
+      ['me', 3000, 9000],
+    ]);
   });
 });
