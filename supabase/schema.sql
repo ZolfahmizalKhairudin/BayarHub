@@ -28,6 +28,9 @@ create table if not exists public.payments (
 );
 create index if not exists payments_group_idx on public.payments (group_code);
 
+-- Added later: lets every member add the bills they paid, not only the leader.
+alter table public.groups add column if not exists anyone_adds boolean not null default false;
+
 alter table public.groups   enable row level security;
 alter table public.payments enable row level security;
 

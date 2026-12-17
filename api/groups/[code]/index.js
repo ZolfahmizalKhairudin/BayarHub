@@ -6,19 +6,24 @@ import { isCurrency } from '../../../src/lib/currencies.js';
 export default handle(async (req, res) => {
   const code = String(req.query.code ?? '');
   if (!CODE_RE.test(code)) return fail(res, 404, 'Group not found');
-  const group = await loadGroup(code);
-  if (!group) return fail(res, 404, 'Group not found');
-
   if (req.method === 'GET') {
-    const { data: payments, error } = await db().from('payments').select('*').eq('group_code', code).order('created_at');
+    // Both reads at once: one round trip to the database instead of two.
+    const [group, { data: payments, error }] = await Promise.all([
+      loadGroup(code),
+      db().from('payments').select('*').eq('group_code', code).order('created_at'),
+    ]);
+    if (!group) return fail(res, 404, 'Group not found');
     if (error) throw error;
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ group: publicGroup(group, payments) });
   }
 
+  const group = await loadGroup(code);
+  if (!group) return fail(res, 404, 'Group not found');
+
   if (req.method === 'PATCH') {
     if (!isAdmin(group, req)) return fail(res, 403, 'Only the group leader can do that');
-    const { name, currency, closed, removeMember } = req.body ?? {};
+    const { name, currency, closed, removeMember, anyoneAdds } = req.body ?? {};
     const patch = { updated_at: new Date().toISOString() };
     if (name != null) {
       const t = String(name).trim().slice(0, 60);
@@ -31,6 +36,7 @@ export default handle(async (req, res) => {
       patch.currency = c;
     }
     if (closed != null) patch.closed = !!closed;
+    if (anyoneAdds != null) patch.anyone_adds = !!anyoneAdds;
     if (removeMember != null && ID_RE.test(String(removeMember))) {
       const { [removeMember]: _gone, ...rest } = group.members;
       patch.members = rest;

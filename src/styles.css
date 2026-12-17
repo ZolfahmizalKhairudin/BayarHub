@@ -1992,3 +1992,87 @@ select.text-field {
 .pay-what .bill-sub {
   display: block;
 }
+.check-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.btn.square {
+  width: var(--h-lg);
+  padding: 0;
+  flex: none;
+}
+.btn.grow {
+  min-width: 0;
+}
+.btn > svg {
+  flex: none;
+}
+
+/* ---------- skeletons ---------- */
+.sk {
+  display: block;
+  height: 16px;
+  max-width: 100%;
+  border-radius: var(--r-xs);
+  background: linear-gradient(90deg in oklch, var(--fill-1) 30%, var(--fill-2) 50%, var(--fill-1) 70%) 0 0 / 300% 100%;
+  animation: sk-shine 1.4s linear infinite;
+}
+.sk-on-shell {
+  background-image: linear-gradient(90deg in oklch, rgb(255 255 255 / 0.1) 30%, rgb(255 255 255 / 0.2) 50%, rgb(255 255 255 / 0.1) 70%);
+}
+.group-name .sk {
+  height: 20px;
+  margin: 3px 0;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.sk-row:last-child {
+  border-bottom: 0;
+}
+.sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sk-chips {
+  display: flex;
+  gap: var(--s-2);
+}
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+@keyframes sk-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+.skeleton > .panel:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+/* The panel below already draws a line: no second one under the last bill. */
+.gbill:last-child {
+  border-bottom: 0;
+}
+/* Your own payment box already closes the section: no extra line after it. */
+.panel:has(.xfer.mine:last-child) + .panel {
+  border-top: 0;
+}

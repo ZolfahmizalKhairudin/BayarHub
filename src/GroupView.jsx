@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Undo2, Users, X } from 'lucide-react';
 import { formatMoney } from './lib/split.js';
 import { currency } from './lib/currencies.js';
-import { api, forgetGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
+import { api, cacheGroup, cachedGroup, forgetGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
 import { uid } from './lib/store.js';
 import { Amount, noteColor } from './App.jsx';
 import { InviteSheet } from './InviteSheet.jsx';
@@ -10,7 +10,8 @@ import { InviteSheet } from './InviteSheet.jsx';
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short' });
 
 export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
-  const [group, setGroup] = useState(null);
+  // Start from the last copy on this phone (instant), then refresh.
+  const [group, setGroup] = useState(() => cachedGroup(code));
   const [error, setError] = useState('');
   const [entry, setEntry] = useState(() => groupEntry(code));
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -19,19 +20,27 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
   const [joinName, setJoinName] = useState('');
   const [picking, setPicking] = useState(false);
   const loaded = useRef(false);
+  const seq = useRef(0); // newest request wins; an older reply never overwrites a newer state
 
   const token = entry?.token;
   const leader = !!token;
 
   const load = useCallback(async () => {
+    const mine = ++seq.current;
     try {
       const { group } = await api.get(code);
+      if (mine !== seq.current) return;
       loaded.current = true;
       setGroup(group);
       setError('');
+      cacheGroup(group);
       setEntry(rememberGroup({ code, name: group.name, currency: group.currency }));
     } catch (e) {
-      if (!loaded.current) setError(e.status === 404 ? 'gone' : e.message || 'Could not load the group');
+      if (mine !== seq.current) return;
+      if (e.status === 404) {
+        setGroup(null);
+        setError('gone');
+      } else if (!loaded.current) setError(e.message || 'Could not load the group');
     }
   }, [code]);
 
@@ -70,7 +79,14 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
             <Logo />
             <span className="icon-btn" aria-hidden />
           </div>
-          <h1 className="group-name">{entry?.name ?? (error ? 'Group' : 'Loading…')}</h1>
+          <h1 className="group-name">{entry?.name ?? (error ? 'Group' : <span className="sk sk-on-shell" style={{ width: 120 }} />)}</h1>
+          {!error && (
+            <div className="grand" aria-hidden>
+              <span className="sk sk-on-shell" style={{ width: 90, height: 14 }} />
+              <span className="sk sk-on-shell" style={{ width: 170, height: 44, marginTop: 6 }} />
+              <span className="sk sk-on-shell" style={{ width: 150, height: 12, marginTop: 6 }} />
+            </div>
+          )}
         </header>
         <main className="content">
           {error ? (
@@ -96,7 +112,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
               </div>
             </div>
           ) : (
-            <p className="results-empty">Loading the group…</p>
+            <GroupSkeleton />
           )}
         </main>
       </div>
@@ -121,25 +137,37 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
     (a, b) => b.bill.createdAt - a.bill.createdAt,
   );
 
-  const run = async (key, fn, done) => {
+  // Change the group. `guess` shows the result straight away; the server's copy replaces it after.
+  const run = async (key, fn, done, guess) => {
     setBusy(key);
+    if (guess) {
+      seq.current++; // drop replies to reads that started before this change
+      setGroup((g) => (g ? guess(g) : g));
+    }
     try {
       const out = await fn();
-      await load();
       if (done) done(out);
+      load();
     } catch (e) {
       setToast(e.message || 'Something went wrong. Try again.');
+      load(); // put back what the server really has
     } finally {
       setBusy('');
     }
   };
+  const addPayment = (t) => (g) => ({ ...g, payments: [...g.payments, { id: `tmp-${uid()}`, from: t.from, to: t.to, amount: t.amount, at: new Date().toISOString() }] });
+  const dropPayment = (id) => (g) => ({ ...g, payments: g.payments.filter((p) => p.id !== id) });
 
   const pay = (t) =>
-    run(`pay-${t.from}-${t.to}`, () => api.pay(code, t.from, t.to, t.amount), ({ id }) =>
-      setToast(`${t.from === me ? 'You' : nameOf(t.from)} paid ${t.to === me ? 'you' : nameOf(t.to)} ${fmt(t.amount)}.`, {
-        label: 'Undo',
-        run: () => run(`unpay-${id}`, () => api.unpay(code, id)),
-      }),
+    run(
+      `pay-${t.from}-${t.to}`,
+      () => api.pay(code, t.from, t.to, t.amount),
+      ({ id }) =>
+        setToast(`${t.from === me ? 'You' : nameOf(t.from)} paid ${t.to === me ? 'you' : nameOf(t.to)} ${fmt(t.amount)}.`, {
+          label: 'Undo',
+          run: () => run(`unpay-${id}`, () => api.unpay(code, id), null, dropPayment(id)),
+        }),
+      addPayment(t),
     );
 
   const pickMe = (id) => {
@@ -151,13 +179,16 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
     const name = joinName.trim();
     if (!name) return;
     const id = uid();
-    run('join', () => api.join(code, id, name), () => {
-      pickMe(id);
-      setJoinName('');
-    });
+    pickMe(id);
+    setJoinName('');
+    run('join', () => api.join(code, id, name), null, (g) => ({ ...g, members: { ...g.members, [id]: { name, at: new Date().toISOString() } } }));
   };
 
   const showPicker = !me || picking;
+  // The leader adds bills; when the group allows it, so can every member who has picked their name.
+  const canAdd = !group.closed && (leader || (group.anyoneAdds && !!me));
+  const canEdit = (b) => leader || !!entry?.keys?.[b.id];
+  const whoAdds = group.anyoneAdds ? 'anyone in the group' : 'the leader';
 
   return (
     <div className="app">
@@ -244,7 +275,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
             <span>
               {bal.notCounted.length} bill{bal.notCounted.length > 1 ? 's don’t' : ' doesn’t'} count yet:{' '}
               {bal.notCounted.some((n) => n.reason === 'no-payer') ? 'nobody is set as the one who paid.' : 'its exchange rate is missing.'}
-              {leader ? ' Edit it below to fix.' : ' The leader needs to fix it.'}
+              {bal.notCounted.some((n) => canEdit(n.bill)) ? ' Edit it below to fix.' : ' Whoever added it needs to fix it.'}
             </span>
           </div>
         )}
@@ -280,7 +311,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
               })}
             </ul>
           ) : (
-            <p className="results-empty">{bal.bills.length ? 'Everyone is settled up.' : leader ? 'No bills yet. Add one to start.' : 'No bills yet. The leader adds them here.'}</p>
+            <p className="results-empty">{bal.bills.length ? 'Everyone is settled up.' : canAdd ? 'No bills yet. Add one to start.' : `No bills yet. Bills are added by ${whoAdds}.`}</p>
           )}
         </section>
 
@@ -291,7 +322,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
             </h2>
             {cur && <span className="hint">in {cur}</span>}
           </div>
-          {allBills.length === 0 && <p className="hint left">Bills the leader adds show up here, with each person&rsquo;s share.</p>}
+          {allBills.length === 0 && <p className="hint left">Bills added by {whoAdds} show up here, with each person&rsquo;s share.</p>}
           <ul className="gbills">
             {allBills.map((x) => {
               const b = x.bill;
@@ -335,9 +366,9 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                           )}
                         </ul>
                       ) : (
-                        <p className="hint left">{x.reason === 'no-payer' ? 'This bill counts once the leader picks who paid it.' : 'The exchange rate for this bill is missing.'}</p>
+                        <p className="hint left">{x.reason === 'no-payer' ? 'This bill counts once someone picks who paid it.' : 'The exchange rate for this bill is missing.'}</p>
                       )}
-                      {leader && (
+                      {canEdit(b) && (
                         <div className="gbill-actions">
                           <button className="btn secondary md" onClick={() => onEditBill(b, group)}>
                             <Pencil size={17} aria-hidden /> Edit bill
@@ -371,8 +402,8 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                   {(leader || p.from === me || p.to === me) && (
                     <button
                       className="icon-btn"
-                      disabled={busy === `unpay-${p.id}`}
-                      onClick={() => confirm(`Undo "${nameOf(p.from)} paid ${nameOf(p.to)} ${fmt(p.amount)}"?`) && run(`unpay-${p.id}`, () => api.unpay(code, p.id))}
+                      disabled={busy === `unpay-${p.id}` || p.id.startsWith('tmp-')}
+                      onClick={() => confirm(`Undo "${nameOf(p.from)} paid ${nameOf(p.to)} ${fmt(p.amount)}"?`) && run(`unpay-${p.id}`, () => api.unpay(code, p.id), null, dropPayment(p.id))}
                       aria-label="Undo this payment"
                     >
                       <Undo2 size={18} />
@@ -402,7 +433,10 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
                   <button
                     className="chip-x"
                     disabled={busy === `rm-${m.id}`}
-                    onClick={() => confirm(`Remove ${nameOf(m.id)} from the group?`) && run(`rm-${m.id}`, () => api.update(code, token, { removeMember: m.id }))}
+                    onClick={() => confirm(`Remove ${nameOf(m.id)} from the group?`) && run(`rm-${m.id}`, () => api.update(code, token, { removeMember: m.id }), null, (g) => {
+                        const { [m.id]: _gone, ...members } = g.members;
+                        return { ...g, members };
+                      })}
                     aria-label={`Remove ${nameOf(m.id)}`}
                   >
                     <X size={16} />
@@ -417,10 +451,10 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
       </main>
 
       <footer className="bar">
-        <button className={leader && !group.closed ? 'btn secondary' : 'btn primary grow'} onClick={() => setInviteOpen(true)}>
+        <button className={canAdd ? 'btn secondary' : 'btn primary grow'} onClick={() => setInviteOpen(true)}>
           <QrCode size={18} /> Invite
         </button>
-        {leader && !group.closed && (
+        {canAdd && (
           <button className="btn primary grow" onClick={() => onAddBill(group)}>
             <Plus size={18} /> Add bill
           </button>
@@ -447,7 +481,7 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
             className="join-row"
             onSubmit={(e) => {
               e.preventDefault();
-              if (name.trim() && name.trim() !== group.name) run('rename', () => api.update(code, token, { name: name.trim() }));
+              if (name.trim() && name.trim() !== group.name) run('rename', () => api.update(code, token, { name: name.trim() }), null, (g) => ({ ...g, name: name.trim() }));
             }}
           >
             <input className="text-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Group name" />
@@ -455,12 +489,27 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
               Rename
             </button>
           </form>
+          <label className="check-row gap-top">
+            <input
+              type="checkbox"
+              checked={!!group.anyoneAdds}
+              disabled={busy === 'anyone'}
+              onChange={(e) => {
+                const on = e.target.checked;
+                run('anyone', () => api.update(code, token, { anyoneAdds: on }), null, (g) => ({ ...g, anyoneAdds: on }));
+              }}
+            />
+            <span>
+              <strong>Everyone can add bills</strong>
+              <span className="check-sub">Members add what they paid. They can change only their own bills; you can change any.</span>
+            </span>
+          </label>
           <button
             className="btn secondary md full gap-top"
             disabled={busy === 'close'}
             onClick={() =>
               (group.closed || confirm('Close the group? Nobody new can join and you can’t add bills. You can reopen it later.')) &&
-              run('close', () => api.update(code, token, { closed: !group.closed }))
+              run('close', () => api.update(code, token, { closed: !group.closed }), null, (g) => ({ ...g, closed: !g.closed }))
             }
           >
             {group.closed ? 'Reopen group' : 'Close group'}
@@ -470,7 +519,7 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
       <button
         className="btn ghost md danger full"
         onClick={() => {
-          if (!confirm(leader ? 'Remove this group from this phone? You will no longer be able to add bills to it.' : 'Remove this group from this phone? You can open the link again to come back.')) return;
+          if (!confirm(leader ? 'Remove this group from this phone? You will no longer be able to lead it or add bills.' : 'Remove this group from this phone? You can open the link again to come back.')) return;
           forgetGroup(code);
           navigate('/');
         }}
@@ -478,6 +527,49 @@ function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
         Remove from this phone
       </button>
     </section>
+  );
+}
+
+/** Placeholder shapes in the page's real layout while the group loads the first time. */
+function GroupSkeleton() {
+  return (
+    <div className="skeleton" role="status" aria-label="Loading the group">
+      <section className="panel">
+        <div className="panel-head">
+          <span className="sk" style={{ width: 84, height: 18 }} />
+        </div>
+        {[0, 1].map((i) => (
+          <div key={i} className="sk-row">
+            <span className="sk" style={{ width: i ? 120 : 150 }} />
+            <span className="sk" style={{ width: 72, height: 20 }} />
+          </div>
+        ))}
+      </section>
+      <section className="panel">
+        <div className="panel-head">
+          <span className="sk" style={{ width: 52, height: 18 }} />
+        </div>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="sk-row">
+            <span className="sk-col">
+              <span className="sk" style={{ width: [130, 100, 150][i] }} />
+              <span className="sk" style={{ width: [170, 140, 120][i], height: 12 }} />
+            </span>
+            <span className="sk" style={{ width: 80, height: 20 }} />
+          </div>
+        ))}
+      </section>
+      <section className="panel">
+        <div className="panel-head">
+          <span className="sk" style={{ width: 70, height: 18 }} />
+        </div>
+        <div className="sk-chips">
+          {[72, 60, 80].map((w, i) => (
+            <span key={i} className="sk" style={{ width: w, height: 44, borderRadius: 12 }} />
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
 

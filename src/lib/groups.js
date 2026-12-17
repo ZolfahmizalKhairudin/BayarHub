@@ -31,6 +31,7 @@ export function rememberGroup(entry) {
 
 export function forgetGroup(code) {
   try {
+    localStorage.removeItem(cacheKey(code));
     localStorage.setItem(KEY, JSON.stringify(myGroups().filter((g) => g.code !== code)));
   } catch {
     /* ignore */
@@ -39,12 +40,33 @@ export function forgetGroup(code) {
 
 export const groupEntry = (code) => myGroups().find((g) => g.code === code);
 
+// The last copy of each group, so its page shows at once while a fresh one loads.
+const cacheKey = (code) => `bayarhub:group:${code}`;
+export function cachedGroup(code) {
+  try {
+    return JSON.parse(localStorage.getItem(cacheKey(code))) ?? null;
+  } catch {
+    return null;
+  }
+}
+export function cacheGroup(group) {
+  try {
+    localStorage.setItem(cacheKey(group.code), JSON.stringify(group));
+  } catch {
+    /* storage full: just no instant start next time */
+  }
+}
+
 // ---------- talking to the server ----------
 
-async function call(path, { method = 'GET', body, token } = {}) {
+async function call(path, { method = 'GET', body, token, key } = {}) {
   const res = await fetch(`/api/groups${path}`, {
     method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { 'X-Group-Token': token } : {}) },
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { 'X-Group-Token': token } : {}),
+      ...(key ? { 'X-Bill-Key': key } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -56,12 +78,27 @@ export const api = {
   create: (body) => call('', { method: 'POST', body }),
   get: (code) => call(`/${code}`),
   update: (code, token, body) => call(`/${code}`, { method: 'PATCH', token, body }),
-  putBill: (code, token, bill) => call(`/${code}/bills`, { method: 'PUT', token, body: { bill } }),
-  removeBill: (code, token, id) => call(`/${code}/bills?id=${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  // auth: { token } for the leader, { key } for the member who added the bill
+  putBill: (code, auth, bill) => call(`/${code}/bills`, { method: 'PUT', ...auth, body: { bill } }),
+  removeBill: (code, auth, id) => call(`/${code}/bills?id=${encodeURIComponent(id)}`, { method: 'DELETE', ...auth }),
   join: (code, id, name) => call(`/${code}/join`, { method: 'POST', body: { id, name } }),
   pay: (code, from, to, amount) => call(`/${code}/payments`, { method: 'POST', body: { from, to, amount } }),
   unpay: (code, id) => call(`/${code}/payments?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
+
+/** How this phone may change a group bill: as leader, with the bill's own key, or not at all. */
+export function billAuth(entry, billId) {
+  if (entry?.token) return { token: entry.token };
+  const key = entry?.keys?.[billId];
+  return key ? { key } : null;
+}
+
+/** A random secret for a bill a member adds. */
+export function newBillKey() {
+  const b = new Uint8Array(18);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' })[c]);
+}
 
 export const groupUrl = (code) => `${location.origin}/g/${code}`;
 

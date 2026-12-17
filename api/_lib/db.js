@@ -39,6 +39,12 @@ export async function loadGroup(code) {
   return data;
 }
 
+/** The leader, or the member who added this bill (they hold its key). */
+export function canEditBill(group, bill, req) {
+  const key = req.headers['x-bill-key'];
+  return !!key && !!bill?.keyHash && hashToken(key) === bill.keyHash;
+}
+
 export function isAdmin(group, req) {
   const token = req.headers['x-group-token'];
   return !!token && !!group && hashToken(token) === group.admin_hash;
@@ -62,8 +68,10 @@ export function publicGroup(g, payments) {
     name: g.name,
     currency: g.currency,
     closed: g.closed,
+    anyoneAdds: !!g.anyone_adds,
     members: g.members,
-    bills: g.bills,
+    // keyHash lets the member who added a bill change it later; it stays on the server.
+    bills: Object.fromEntries(Object.entries(g.bills ?? {}).map(([id, { keyHash: _k, ...b }]) => [id, b])),
     payments: (payments ?? []).map((p) => ({ id: p.id, from: p.from_id, to: p.to_id, amount: Number(p.amount), at: p.created_at })),
     updatedAt: g.updated_at,
   };
@@ -92,6 +100,7 @@ export function cleanBill(b) {
     currency: str(b.currency, 3).toUpperCase(),
     equalAmount: str(b.equalAmount, 16),
     paidBy: ids.has(String(b.paidBy)) ? String(b.paidBy) : '',
+    by: ID_RE.test(String(b.by ?? '')) ? String(b.by) : '',
     groupRate: Number.isFinite(+b.groupRate) && +b.groupRate > 0 ? +b.groupRate : null,
     people,
     items,

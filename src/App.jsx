@@ -4,7 +4,7 @@ import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { fetchRates, useRates } from './lib/rates.js';
 import { newBill, useBills, uid } from './lib/store.js';
-import { api, groupEntry, memberList, myGroups, rememberGroup } from './lib/groups.js';
+import { api, billAuth, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
 import { groupCodeIn, useRoute } from './lib/route.js';
 import { GroupView } from './GroupView.jsx';
 import { Guilloche } from './Guilloche.jsx';
@@ -296,39 +296,58 @@ export default function App() {
 
   // ---------- groups ----------
   // A group bill is edited here like any other and saved to the group as you type
-  // (only the leader's phone holds bills with a groupCode).
+  // (the leader's phone, or the phone of the member who added the bill).
   const gEntry = bill.groupCode ? groupEntry(bill.groupCode) : null;
+  const gAuth = billAuth(gEntry, bill.id);
   const gSent = useRef('');
   const gFailed = useRef(false);
-  useEffect(() => {
-    if (!gEntry?.token || !gEntry.currency) return;
-    if (!(split.total > 0) && !bill.groupSynced) return; // don't fill the group with empty bills
-    const needRate = bill.currency !== gEntry.currency;
-    const t = setTimeout(async () => {
-      try {
-        // Each bill keeps the rate of the day it was made, so balances don't drift.
-        if (needRate && bill.groupRateFor !== bill.currency) {
-          const data = await fetchRates(bill.currency);
-          const r = data.rates?.[gEntry.currency];
-          if (r) patchBill(bill.id, { groupRate: r, groupRateFor: bill.currency });
-          return; // the patch runs this again
-        }
-        const { groupSynced: _s, updatedAt: _u, swap: _w, ...rest } = bill;
-        const send = { ...rest, groupRate: needRate ? bill.groupRate : null };
-        const sig = JSON.stringify(send);
-        if (sig === gSent.current) return;
-        await api.putBill(bill.groupCode, gEntry.token, send);
-        gSent.current = sig;
-        gFailed.current = false;
-        if (!bill.groupSynced) patchBill(bill.id, { groupSynced: true });
-      } catch (e) {
-        if (!gFailed.current) setToast(e.message ? `Couldn't save to the group: ${e.message}` : "Couldn't save to the group. Check your connection.");
-        gFailed.current = true;
+  // Send the open bill to its group. Returns true once the group has it.
+  const pushGroup = async ({ quiet = true } = {}) => {
+    if (!gAuth || !gEntry?.currency) return false;
+    try {
+      let { groupRate } = bill;
+      const needRate = bill.currency !== gEntry.currency;
+      // Each bill keeps the rate of the day it was made, so balances don't drift.
+      if (needRate && bill.groupRateFor !== bill.currency) {
+        const data = await fetchRates(bill.currency);
+        groupRate = data.rates?.[gEntry.currency];
+        if (!groupRate) throw new Error(`no exchange rate from ${bill.currency} to ${gEntry.currency}`);
+        patchBill(bill.id, { groupRate, groupRateFor: bill.currency });
       }
-    }, 700);
+      const { groupSynced: _s, updatedAt: _u, swap: _w, groupRateFor: _f, ...rest } = bill;
+      const send = { ...rest, groupRate: needRate ? groupRate : null };
+      const sig = JSON.stringify(send);
+      if (sig !== gSent.current) {
+        await api.putBill(bill.groupCode, gAuth, send);
+        gSent.current = sig;
+      }
+      gFailed.current = false;
+      if (!bill.groupSynced) patchBill(bill.id, { groupSynced: true });
+      return true;
+    } catch (e) {
+      if (!quiet || !gFailed.current) setToast(e.message ? `Couldn't update the group: ${e.message}` : "Couldn't update the group. Check your connection.");
+      gFailed.current = true;
+      return false;
+    }
+  };
+  // Saved as you type, too, so nothing is lost if you never tap Update.
+  useEffect(() => {
+    if (!gAuth || !gEntry?.currency) return;
+    if (!(split.total > 0) && !bill.groupSynced) return; // don't fill the group with empty bills
+    const t = setTimeout(() => pushGroup(), 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bill, gEntry?.token, gEntry?.currency]);
+  }, [bill, gAuth?.token, gAuth?.key, gEntry?.currency]);
+  const [updating, setUpdating] = useState(false);
+  const updateGroup = async () => {
+    setUpdating(true);
+    const ok = await pushGroup({ quiet: false });
+    setUpdating(false);
+    if (ok) {
+      setToast(`${gEntry.name ?? 'Group'} updated.`);
+      navigate(`/g/${bill.groupCode}`);
+    }
+  };
 
   const startGroup = async ({ name, currency: gc, withBill, me }) => {
     const people = bill.people.map((p, i) => ({ id: p.id, name: i === 0 ? me : displayName(p, i) }));
@@ -357,8 +376,14 @@ export default function App() {
   };
 
   const addGroupBill = (group) => {
+    const code = group.code ?? groupCode;
+    const entry = groupEntry(code);
     const b = newBill(memberList(group).map((m) => ({ id: m.id, name: m.name })));
-    Object.assign(b, { currency: group.currency, groupCode: group.code ?? groupCode });
+    // Whoever adds it most likely paid it.
+    const me = entry?.me && group.members[entry.me] ? entry.me : '';
+    Object.assign(b, { currency: group.currency, groupCode: code, paidBy: me, by: me });
+    // A member (not the leader) gets a key that lets only this phone change the bill.
+    if (!entry?.token) rememberGroup({ code, keys: { ...(entry?.keys ?? {}), [b.id]: newBillKey() } });
     if (!b.people.length) b.people = newBill().people;
     putBill(b);
     navigate('/');
@@ -373,8 +398,8 @@ export default function App() {
 
   const removeBill = (id) => {
     const b = bills.find((x) => x.id === id);
-    const e = b?.groupCode ? groupEntry(b.groupCode) : null;
-    if (e?.token && b.groupSynced) api.removeBill(b.groupCode, e.token, id).catch(() => setToast("Couldn't remove it from the group."));
+    const auth = b?.groupCode ? billAuth(groupEntry(b.groupCode), id) : null;
+    if (auth && b.groupSynced) api.removeBill(b.groupCode, auth, id).catch(() => setToast("Couldn't remove it from the group."));
     deleteBill(id);
   };
 
@@ -806,9 +831,20 @@ export default function App() {
             <Plus size={18} /> Item
           </button>
         )}
-        <button className="btn primary grow" onClick={share} disabled={!canShare}>
-          <Share2 size={18} /> Share split
-        </button>
+        {gAuth ? (
+          <>
+            <button className="btn secondary square" onClick={share} disabled={!canShare} aria-label="Share split" title="Share split">
+              <Share2 size={18} />
+            </button>
+            <button className="btn primary grow" onClick={updateGroup} disabled={!(split.total > 0) || updating}>
+              <RefreshCw size={18} className={updating ? 'spin' : ''} /> {updating ? 'Updating…' : 'Update'}
+            </button>
+          </>
+        ) : (
+          <button className="btn primary grow" onClick={share} disabled={!canShare}>
+            <Share2 size={18} /> Share split
+          </button>
+        )}
       </footer>
 
       {toastEl}
