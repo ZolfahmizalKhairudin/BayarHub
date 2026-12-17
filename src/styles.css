@@ -2164,3 +2164,34 @@ select.text-field {
 .shell-actions .icon-btn.on-shell:not(:last-child) {
   margin-right: 0;
 }
+.xfer-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.xfer-actions:empty {
+  display: none;
+}
+.bd-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 36px;
+  margin-left: auto;
+  margin-right: calc(var(--s-2) * -1);
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 650;
+}
+.bd-toggle:active {
+  background: var(--fill-2);
+}
+.bd-toggle .chev {
+  margin-left: 0;
+}

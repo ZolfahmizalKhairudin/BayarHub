@@ -20,7 +20,18 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
   const [joinName, setJoinName] = useState('');
   const [picking, setPicking] = useState(false);
   const loaded = useRef(false);
-  const seq = useRef(0); // newest request wins; an older reply never overwrites a newer state
+  const seq = useRef(0);
+  // Breakdown in your own payment box: shown unless you hid it (remembered on this phone).
+  const [showBd, setShowBd] = useState(() => localStorage.getItem('bayarhub:breakdown') !== 'hidden');
+  const toggleBd = () =>
+    setShowBd((v) => {
+      try {
+        localStorage.setItem('bayarhub:breakdown', v ? 'hidden' : 'shown');
+      } catch {
+        /* not remembered: fine */
+      }
+      return !v;
+    }); // newest request wins; an older reply never overwrites a newer state
 
   const token = entry?.token;
   const leader = !!token;
@@ -296,15 +307,23 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
                       <Who id={t.to} me={me} name={nameOf(t.to)} color={colorOf(t.to)} />
                     </span>
                     <span className="xfer-amt">{fmt(t.amount)}</span>
-                    {mine && <Breakdown group={group} bal={bal} me={me} t={t} nameOf={nameOf} fmt={fmt} />}
-                    {(t.from === me || t.to === me || leader) && (
-                      <button className="owner settle-tick" disabled={busy === key} onClick={() => pay(t)}>
-                        <span className="swap-ico" aria-hidden>
-                          <Check size={14} />
-                        </span>
-                        {t.from === me ? 'I’ve paid' : t.to === me ? 'Got it' : 'Mark paid'}
-                      </button>
-                    )}
+                    {mine && showBd && <Breakdown id={`bd-${key}`} group={group} bal={bal} me={me} t={t} nameOf={nameOf} fmt={fmt} />}
+                    <div className="xfer-actions">
+                      {(t.from === me || t.to === me || leader) && (
+                        <button className="owner settle-tick" disabled={busy === key} onClick={() => pay(t)}>
+                          <span className="swap-ico" aria-hidden>
+                            <Check size={14} />
+                          </span>
+                          {t.from === me ? 'I’ve paid' : t.to === me ? 'Got it' : 'Mark paid'}
+                        </button>
+                      )}
+                      {mine && (
+                        <button className="bd-toggle" onClick={toggleBd} aria-expanded={showBd} aria-controls={`bd-${key}`}>
+                          {showBd ? 'Hide breakdown' : 'Show breakdown'}
+                          <ChevronDown size={16} className={showBd ? 'chev up' : 'chev'} aria-hidden />
+                        </button>
+                      )}
+                    </div>
                   </li>
                 );
               })}
@@ -593,7 +612,7 @@ function GroupSkeleton() {
 }
 
 /** How the amount in your own payment box adds up: each bill and payment between you two. */
-function Breakdown({ group, bal, me, t, nameOf, fmt }) {
+function Breakdown({ id, group, bal, me, t, nameOf, fmt }) {
   const other = t.from === me ? t.to : t.from;
   const { lines, through } = pairBreakdown(group, bal, me, other);
   // Read from the box's side: + adds to what is owed in the direction of the arrow.
@@ -602,7 +621,7 @@ function Breakdown({ group, bal, me, t, nameOf, fmt }) {
   const money = (v) => `${v * sign < 0 ? '−' : '+'}${fmt(Math.abs(v))}`;
   if (!lines.length) return null;
   return (
-    <ul className="xfer-lines" aria-label="How this adds up">
+    <ul className="xfer-lines" id={id} aria-label="How this adds up">
       {lines.map((l, i) => (
         <li key={i} className={l.amount * sign < 0 ? 'minus' : ''}>
           <span>
