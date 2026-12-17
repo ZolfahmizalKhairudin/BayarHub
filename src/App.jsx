@@ -8,8 +8,9 @@ import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
 import { ScanSheet } from './ScanSheet.jsx';
 import { renderSplitImage } from './lib/shareImage.js';
+import { settlement, settleText } from './lib/settle.js';
 
-const NOTE_COLORS = ['blue', 'green', 'red', 'orange', 'teal', 'purple'];
+const NOTE_COLORS = ['blue', 'green', 'red', 'orange', 'teal', 'purple', 'pink', 'olive'];
 const TAX_PRESETS = ['0', '6', '8', '10'];
 
 export const noteColor = (i) => `var(--note-${NOTE_COLORS[i % NOTE_COLORS.length]})`;
@@ -19,6 +20,10 @@ const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').r
 export default function App() {
   const { bills, current: bill, updateBill, createBill, openBill, deleteBill } = useBills();
   const split = useMemo(() => computeSplit(bill), [bill]);
+  const st = useMemo(() => settlement(bill, split), [bill, split]);
+  // Only people with something to pay get a card (the payer always does).
+  const shown = (i) => split.people[i].total > 0 || st.people[i].role === 'payer';
+  const anyShown = bill.people.some((_, i) => shown(i));
   const cur = currency(bill.currency).code;
   const fmt = (c, o) => formatMoney(c, cur, o);
   const convertTo = bill.convertTo && bill.convertTo !== cur ? bill.convertTo : '';
@@ -29,7 +34,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toast, setToastState] = useState(null);
   const setToast = (text, action) => setToastState(text ? { text, action, id: Date.now() } : null);
-  const stripRef = useEdgeFade(bill.people.length);
+  const stripRef = useEdgeFade(bill.people.filter((_, i) => shown(i)).length);
   const [scanFile, setScanFile] = useState(null);
   const cameraRef = useRef(null);
   const uploadRef = useRef(null);
@@ -239,9 +244,9 @@ export default function App() {
             </span>
           )}
         </div>
-        {bill.people.length > 0 && (
+        {anyShown && (
           <ul className="strip fade-x" ref={stripRef} aria-label="Who pays what, summary">
-            {bill.people.map((p, i) => (
+            {bill.people.map((p, i) => shown(i) && (
               <li key={p.id}>
                 <a className="mini" href={`#note-${p.id}`} style={{ '--c': noteColor(i) }}>
                   <span className="mini-name">
@@ -477,35 +482,37 @@ export default function App() {
           rate={rate}
         />
 
+        <section className="panel" aria-labelledby="paid-h">
+          <div className="panel-head">
+            <h2 id="paid-h">Paid by</h2>
+            <span className="hint">who paid the bill</span>
+          </div>
+          <div className="owners paid-owners" role="group" aria-labelledby="paid-h">
+            {bill.people.map((p, i) => {
+              const on = p.id === bill.paidBy;
+              return (
+                <button
+                  key={p.id}
+                  className={on ? 'owner on' : 'owner'}
+                  style={{ '--c': noteColor(i) }}
+                  aria-pressed={on}
+                  onClick={() => set({ paidBy: on ? '' : p.id, settled: [] })}
+                >
+                  <span className="dot swap-out" aria-hidden />
+                  <span className="swap-ico" aria-hidden>
+                    <Check size={14} />
+                  </span>
+                  {displayName(p, i)}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="results" aria-labelledby="results-h">
           <h2 id="results-h" className="results-h">
             Who pays what
           </h2>
-          <div className="paid-by">
-            <span className="paid-by-label" id="paid-by-h">
-              Paid by
-            </span>
-            <div className="owners" role="group" aria-labelledby="paid-by-h">
-              {bill.people.map((p, i) => {
-                const on = p.id === bill.paidBy;
-                return (
-                  <button
-                    key={p.id}
-                    className={on ? 'owner on' : 'owner'}
-                    style={{ '--c': noteColor(i) }}
-                    aria-pressed={on}
-                    onClick={() => set({ paidBy: on ? '' : p.id })}
-                  >
-                    <span className="dot swap-out" aria-hidden />
-                    <span className="swap-ico" aria-hidden>
-                      <Check size={14} />
-                    </span>
-                    {displayName(p, i)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           {split.unassigned > 0 && bill.mode === 'items' && (
             <button className="alert" onClick={() => document.querySelector('.item.warn')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
               <AlertTriangle size={18} aria-hidden />
@@ -514,8 +521,13 @@ export default function App() {
               </span>
             </button>
           )}
+          {!anyShown && (
+            <p className="results-empty">
+              {bill.mode === 'items' ? 'Tap who had each item and their share shows up here.' : 'Enter the bill amount to see each share.'}
+            </p>
+          )}
           <ol className="notes">
-            {bill.people.map((p, i) => (
+            {bill.people.map((p, i) => shown(i) && (
               <Note
                 key={p.id}
                 person={p}
@@ -526,7 +538,16 @@ export default function App() {
                 fmt={fmt}
                 code={cur}
                 conv={conv && formatMoney(conv.people[i], convertTo)}
-                settle={settleLine(bill, split, i, fmt)}
+                settle={settleLine(bill, split, i, fmt, st)}
+                owes={st.people[i].role === 'owes'}
+                settled={st.people[i].settled}
+                onSettled={() =>
+                  set({
+                    settled: st.people[i].settled
+                      ? (bill.settled ?? []).filter((id) => id !== p.id)
+                      : [...(bill.settled ?? []), p.id],
+                  })
+                }
               />
             ))}
           </ol>
@@ -601,21 +622,18 @@ export default function App() {
   );
 }
 
-/** "Pay Aina" for everyone else, "Paid RM 30.30 · gets back RM 20.43" for the payer. */
-function settleLine(bill, split, i, fmt) {
-  const pi = bill.people.findIndex((p) => p.id === bill.paidBy);
-  if (pi < 0 || !(split.total > 0)) return '';
-  if (pi !== i) return split.people[i].total > 0 ? `Pay ${displayName(bill.people[pi], pi)}` : '';
-  const back = split.total - split.people[i].total;
-  return back > 0 ? `Paid ${fmt(split.total)} · gets back ${fmt(back)}` : `Paid ${fmt(split.total)}`;
+/** The settle line under person i (see settleText). */
+function settleLine(bill, split, i, fmt, st = settlement(bill, split)) {
+  if (st.payer < 0) return '';
+  return settleText(st, i, displayName(bill.people[st.payer], st.payer), split.total, fmt);
 }
 
-function Note({ person, index, share, mode, rate, fmt, code, conv, settle }) {
+function Note({ person, index, share, mode, rate, fmt, code, conv, settle, owes, settled, onSettled }) {
   const [open, setOpen] = useState(false);
   const name = displayName(person, index);
   const hasLines = mode === 'items' && share.lines.length > 0;
   return (
-    <li className="note" id={`note-${person.id}`} style={{ '--c': noteColor(index) }}>
+    <li className={settled ? 'note settled' : 'note'} id={`note-${person.id}`} style={{ '--c': noteColor(index) }}>
       <Guilloche seed={index} />
       <button className="note-face" onClick={() => hasLines && setOpen((o) => !o)} aria-expanded={hasLines ? open : undefined} disabled={!hasLines}>
         <span className="note-name">
@@ -629,8 +647,20 @@ function Note({ person, index, share, mode, rate, fmt, code, conv, settle }) {
           {fmt(share.tax)}
           {hasLines && <ChevronDown size={16} className={open ? 'chev up' : 'chev'} aria-hidden />}
         </span>
-        {settle && <span className="note-settle">{settle}</span>}
       </button>
+      {settle && (
+        <div className="note-settle">
+          <span>{settle}</span>
+          {owes && (
+            <button className={settled ? 'owner settle-tick on' : 'owner settle-tick'} aria-pressed={settled} onClick={onSettled}>
+              <span className="swap-ico" aria-hidden>
+                <Check size={14} />
+              </span>
+              Paid back
+            </button>
+          )}
+        </div>
+      )}
       {hasLines && open && (
         <ul className="note-lines">
           {share.lines.map((l) => (
@@ -679,6 +709,7 @@ function shareText(bill, split, conv, rateData) {
   bill.people.forEach((p, i) => {
     const s = split.people[i];
     const settle = settleLine(bill, split, i, fmt);
+    if (!(s.total > 0) && !settle) return; // nothing to pay and not the payer: leave them off
     lines.push(
       `${displayName(p, i)}: ${fmt(s.total)}${conv ? ` (≈ ${formatMoney(conv.people[i], conv.currency)})` : ''}${settle ? ` · ${settle}` : ''}`,
     );

@@ -47,10 +47,12 @@ export async function renderSplitImage({ bill, split, conv, people, settle = [],
     document.fonts.load(`600 40px ${FONT}`),
   ]).catch(() => {});
 
-  const hasSettle = settle.some(Boolean);
+  // People who owe nothing are left off the picture (the payer always stays).
+  const rows = people.map((p, i) => ({ ...p, i })).filter((r) => split.people[r.i].total > 0 || settle[r.i]);
+  const hasSettle = rows.some((r) => settle[r.i]);
   const ROW = (conv ? 148 : 124) + (hasSettle ? 44 : 0);
   const headerH = 300;
-  const listH = people.length * ROW;
+  const listH = rows.length * ROW;
   const sumH = 64 * 2 + 120 + (conv ? 56 : 0) + (split.unassigned > 0 ? 56 : 0);
   const footH = 120;
   const H = headerH + 56 + listH + 40 + sumH + footH;
@@ -97,7 +99,8 @@ export async function renderSplitImage({ bill, split, conv, people, settle = [],
 
   // people
   let y = headerH + 56;
-  people.forEach((p, i) => {
+  rows.forEach((p, n) => {
+    const { i } = p;
     const s = split.people[i];
     const top = y;
     // dot
@@ -136,7 +139,7 @@ export async function renderSplitImage({ bill, split, conv, people, settle = [],
     }
     // divider
     y += ROW;
-    if (i < people.length - 1) {
+    if (n < rows.length - 1) {
       ctx.fillStyle = C.line;
       ctx.fillRect(PAD, y - 1, W - PAD * 2, 2);
     }

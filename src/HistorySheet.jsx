@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { computeSplit, formatMoney } from './lib/split.js';
+import { settlement } from './lib/settle.js';
 
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -38,6 +39,8 @@ export function HistorySheet({ open, onClose, bills, currentId, onOpen, onNew, o
           {sorted.map((b) => {
             const s = computeSplit(b);
             const names = b.people.map((p) => p.name.trim()).filter(Boolean);
+            const st = settlement(b, s);
+            const owing = st.payer >= 0 && st.owed > 0 ? (st.outstanding > 0 ? `${formatMoney(st.outstanding, b.currency)} owed` : 'Settled') : '';
             return (
               <li key={b.id} className={b.id === currentId ? 'bill-row current' : 'bill-row'}>
                 <button className="bill-open" onClick={() => onOpen(b.id)}>
@@ -46,7 +49,10 @@ export function HistorySheet({ open, onClose, bills, currentId, onOpen, onNew, o
                     {dateFmt.format(b.updatedAt)} · {b.people.length} {b.people.length === 1 ? 'person' : 'people'}
                     {names.length ? ` · ${names.slice(0, 3).join(', ')}${names.length > 3 ? '…' : ''}` : ''}
                   </span>
-                  <span className="bill-total">{formatMoney(s.total, b.currency)}</span>
+                  <span className="bill-total">
+                    {formatMoney(s.total, b.currency)}
+                    {owing && <small className={st.outstanding > 0 ? 'bill-owing' : 'bill-owing done'}>{owing}</small>}
+                  </span>
                 </button>
                 <button
                   className="icon-btn"
