@@ -219,6 +219,7 @@ export default function App() {
         color: css.getPropertyValue(`--note-${NOTE_COLORS[i % NOTE_COLORS.length]}`).trim() || '#888',
       })),
       settle: bill.people.map((_, i) => settleLine(bill, split, i, fmt)),
+      settled: bill.people.map((_, i) => st.people[i].settled),
       payer: (() => {
         const pi = bill.people.findIndex((p) => p.id === bill.paidBy);
         return pi >= 0 ? displayName(bill.people[pi], pi) : '';
@@ -325,7 +326,7 @@ export default function App() {
           <ul className="strip fade-x" ref={stripRef} aria-label="Who pays what, summary">
             {bill.people.map((p, i) => shown(i) && (
               <li key={p.id}>
-                <a className="mini" href={`#note-${p.id}`} style={{ '--c': noteColor(i) }}>
+                <a className={st.people[i].settled ? 'mini settled' : 'mini'} href={`#note-${p.id}`} style={{ '--c': noteColor(i) }}>
                   <span className="mini-name">
                     <span className="dot" aria-hidden />
                     {displayName(p, i)}

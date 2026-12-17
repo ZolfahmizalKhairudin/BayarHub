@@ -1064,10 +1064,13 @@ svg.lucide {
 }
 
 .toast {
+  /* Inset on both sides and centred with auto margins, never left:50% + translate:
+     iPhone Safari counts the untranslated box as page width and zooms the page out. */
   position: fixed;
-  left: 50%;
+  left: var(--s-4);
+  right: var(--s-4);
+  margin-inline: auto;
   bottom: calc(var(--bar-h) + env(safe-area-inset-bottom) + var(--s-3));
-  transform: translateX(-50%);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -1079,8 +1082,8 @@ svg.lucide {
   border-radius: var(--r-md);
   font-size: 14px;
   font-weight: 600;
-  width: max-content;
-  max-width: calc(100vw - var(--s-6));
+  width: fit-content;
+  max-width: 528px;
   box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.4);
   animation: toast-in 280ms var(--ease);
 }
@@ -1099,7 +1102,7 @@ svg.lucide {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 8px);
+    transform: translateY(8px);
   }
 }
 
@@ -1581,9 +1584,19 @@ html:has(dialog[open]) body {
   min-height: 36px;
   padding: 0 var(--s-3);
 }
+/* Paid back: the amount is struck through (and a little faded). The figure is an
+   inline-block, so the line has to be set on its parts, not inherited. */
+.note.settled .note-total .cur,
+.note.settled .note-total .fig,
+.note.settled .note-conv,
+.mini.settled .mini-total {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.08em;
+}
 .note.settled .note-total,
-.note.settled .note-conv {
-  opacity: 0.4;
+.note.settled .note-conv,
+.mini.settled .mini-total {
+  opacity: 0.55;
   transition: opacity 200ms var(--ease);
 }
 .bill-owing {

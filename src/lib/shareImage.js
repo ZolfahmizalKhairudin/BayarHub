@@ -36,10 +36,10 @@ function fit(ctx, text, max) {
 
 /**
  * Draw the split as a shareable PNG.
- * @param {{ bill, split, conv, people: Array<{name:string, color:string}>, settle?: string[], payer?: string, rateNote?: string }} data
+ * @param {{ bill, split, conv, people: Array<{name:string, color:string}>, settle?: string[], settled?: boolean[], payer?: string, rateNote?: string }} data
  * @returns {Promise<Blob>}
  */
-export async function renderSplitImage({ bill, split, conv, people, settle = [], payer = '', rateNote }) {
+export async function renderSplitImage({ bill, split, conv, people, settle = [], settled = [], payer = '', rateNote }) {
   const code = currency(bill.currency).code;
   const fmt = (c) => formatMoney(c, code);
   await Promise.all([
@@ -110,11 +110,15 @@ export async function renderSplitImage({ bill, split, conv, people, settle = [],
     ctx.fill();
     // amount (right)
     setFont(ctx, 800, 52, 'expanded');
-    ctx.fillStyle = C.ink;
+    ctx.fillStyle = settled[i] ? C.ink3 : C.ink;
     ctx.textAlign = 'right';
     const amt = fmt(s.total);
     ctx.fillText(amt, W - PAD, top + 62);
     const amtW = ctx.measureText(amt).width;
+    if (settled[i]) {
+      // Paid back: strike the amount through.
+      ctx.fillRect(W - PAD - amtW, top + 44, amtW, 5);
+    }
     if (conv) {
       setFont(ctx, 700, 30, 'semi-expanded');
       ctx.fillStyle = C.ink3;
