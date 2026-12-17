@@ -28,7 +28,6 @@ const SCHEMA = {
     store_name: { type: 'string' },
     items: {
       type: 'array',
-      maxItems: 80,
       items: {
         type: 'object',
         properties: {
@@ -56,7 +55,7 @@ const num = (v) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
 /** Map Gemini's answer onto parseReceipt()'s shape (prices after vouchers). */
 export function toReceipt(g) {
   const discount = Math.abs(num(g?.discount));
-  const lines = (Array.isArray(g?.items) ? g.items : []).map((it) => {
+  const lines = (Array.isArray(g?.items) ? g.items.slice(0, 80) : []).map((it) => {
     const qty = Math.min(99, Math.max(1, Math.round(+it?.qty || 1)));
     const full = num(it?.unit_price) * qty;
     const off = Math.min(full, Math.abs(num(it?.line_discount)));
