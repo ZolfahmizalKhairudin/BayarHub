@@ -136,6 +136,11 @@ export default function App() {
         name: displayName(p, i),
         color: css.getPropertyValue(`--note-${NOTE_COLORS[i % NOTE_COLORS.length]}`).trim() || '#888',
       })),
+      settle: bill.people.map((_, i) => settleLine(bill, split, i, fmt)),
+      payer: (() => {
+        const pi = bill.people.findIndex((p) => p.id === bill.paidBy);
+        return pi >= 0 ? displayName(bill.people[pi], pi) : '';
+      })(),
       rateNote: conv && rates.data?.date ? `1 ${cur} = ${fmtRate(conv.rate)} ${conv.currency}, ${rates.data.date}` : '',
     };
   };
@@ -476,6 +481,31 @@ export default function App() {
           <h2 id="results-h" className="results-h">
             Who pays what
           </h2>
+          <div className="paid-by">
+            <span className="paid-by-label" id="paid-by-h">
+              Paid by
+            </span>
+            <div className="owners" role="group" aria-labelledby="paid-by-h">
+              {bill.people.map((p, i) => {
+                const on = p.id === bill.paidBy;
+                return (
+                  <button
+                    key={p.id}
+                    className={on ? 'owner on' : 'owner'}
+                    style={{ '--c': noteColor(i) }}
+                    aria-pressed={on}
+                    onClick={() => set({ paidBy: on ? '' : p.id })}
+                  >
+                    <span className="dot swap-out" aria-hidden />
+                    <span className="swap-ico" aria-hidden>
+                      <Check size={14} />
+                    </span>
+                    {displayName(p, i)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {split.unassigned > 0 && bill.mode === 'items' && (
             <button className="alert" onClick={() => document.querySelector('.item.warn')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
               <AlertTriangle size={18} aria-hidden />
@@ -486,7 +516,18 @@ export default function App() {
           )}
           <ol className="notes">
             {bill.people.map((p, i) => (
-              <Note key={p.id} person={p} index={i} share={split.people[i]} mode={bill.mode} rate={bill.taxRate} fmt={fmt} code={cur} conv={conv && formatMoney(conv.people[i], convertTo)} />
+              <Note
+                key={p.id}
+                person={p}
+                index={i}
+                share={split.people[i]}
+                mode={bill.mode}
+                rate={bill.taxRate}
+                fmt={fmt}
+                code={cur}
+                conv={conv && formatMoney(conv.people[i], convertTo)}
+                settle={settleLine(bill, split, i, fmt)}
+              />
             ))}
           </ol>
           {split.total > 0 && (
@@ -560,7 +601,16 @@ export default function App() {
   );
 }
 
-function Note({ person, index, share, mode, rate, fmt, code, conv }) {
+/** "Pay Aina" for everyone else, "Paid RM 30.30 · gets back RM 20.43" for the payer. */
+function settleLine(bill, split, i, fmt) {
+  const pi = bill.people.findIndex((p) => p.id === bill.paidBy);
+  if (pi < 0 || !(split.total > 0)) return '';
+  if (pi !== i) return split.people[i].total > 0 ? `Pay ${displayName(bill.people[pi], pi)}` : '';
+  const back = split.total - split.people[i].total;
+  return back > 0 ? `Paid ${fmt(split.total)} · gets back ${fmt(back)}` : `Paid ${fmt(split.total)}`;
+}
+
+function Note({ person, index, share, mode, rate, fmt, code, conv, settle }) {
   const [open, setOpen] = useState(false);
   const name = displayName(person, index);
   const hasLines = mode === 'items' && share.lines.length > 0;
@@ -579,6 +629,7 @@ function Note({ person, index, share, mode, rate, fmt, code, conv }) {
           {fmt(share.tax)}
           {hasLines && <ChevronDown size={16} className={open ? 'chev up' : 'chev'} aria-hidden />}
         </span>
+        {settle && <span className="note-settle">{settle}</span>}
       </button>
       {hasLines && open && (
         <ul className="note-lines">
@@ -621,10 +672,16 @@ function Amount({ cents, code, className }) {
 function shareText(bill, split, conv, rateData) {
   const code = currency(bill.currency).code;
   const fmt = (c, o) => formatMoney(c, code, o);
-  const lines = [`🧾 ${bill.name.trim() || 'Bill split'}`, ''];
+  const pi = bill.people.findIndex((p) => p.id === bill.paidBy);
+  const lines = [`🧾 ${bill.name.trim() || 'Bill split'}`];
+  if (pi >= 0) lines.push(`Paid by ${displayName(bill.people[pi], pi)}`);
+  lines.push('');
   bill.people.forEach((p, i) => {
     const s = split.people[i];
-    lines.push(`${displayName(p, i)}: ${fmt(s.total)}${conv ? ` (≈ ${formatMoney(conv.people[i], conv.currency)})` : ''}`);
+    const settle = settleLine(bill, split, i, fmt);
+    lines.push(
+      `${displayName(p, i)}: ${fmt(s.total)}${conv ? ` (≈ ${formatMoney(conv.people[i], conv.currency)})` : ''}${settle ? ` · ${settle}` : ''}`,
+    );
     if (bill.mode === 'items' && s.lines.length) {
       s.lines.forEach((l) => lines.push(`   ${l.name || 'Item'}${l.of > 1 ? ` (÷${l.of})` : ''} ${fmt(l.amount, { symbol: false })}`));
       lines.push(`   Tax ${fmt(s.tax, { symbol: false })}`);

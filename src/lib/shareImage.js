@@ -36,10 +36,10 @@ function fit(ctx, text, max) {
 
 /**
  * Draw the split as a shareable PNG.
- * @param {{ bill, split, conv, people: Array<{name:string, color:string}>, rateNote?: string }} data
+ * @param {{ bill, split, conv, people: Array<{name:string, color:string}>, settle?: string[], payer?: string, rateNote?: string }} data
  * @returns {Promise<Blob>}
  */
-export async function renderSplitImage({ bill, split, conv, people, rateNote }) {
+export async function renderSplitImage({ bill, split, conv, people, settle = [], payer = '', rateNote }) {
   const code = currency(bill.currency).code;
   const fmt = (c) => formatMoney(c, code);
   await Promise.all([
@@ -47,7 +47,8 @@ export async function renderSplitImage({ bill, split, conv, people, rateNote }) 
     document.fonts.load(`600 40px ${FONT}`),
   ]).catch(() => {});
 
-  const ROW = conv ? 148 : 124;
+  const hasSettle = settle.some(Boolean);
+  const ROW = (conv ? 148 : 124) + (hasSettle ? 44 : 0);
   const headerH = 300;
   const listH = people.length * ROW;
   const sumH = 64 * 2 + 120 + (conv ? 56 : 0) + (split.unassigned > 0 ? 56 : 0);
@@ -88,7 +89,11 @@ export async function renderSplitImage({ bill, split, conv, people, rateNote }) 
   const when = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(
     bill.updatedAt || Date.now(),
   );
-  ctx.fillText(`${when} · ${bill.mode === 'equal' ? 'split equally' : 'split by item'}`, PAD, 250);
+  ctx.fillText(
+    fit(ctx, `${when} · ${bill.mode === 'equal' ? 'split equally' : 'split by item'}${payer ? ` · paid by ${payer}` : ''}`, W - PAD * 2),
+    PAD,
+    250,
+  );
 
   // people
   let y = headerH + 56;
@@ -124,6 +129,11 @@ export async function renderSplitImage({ bill, split, conv, people, rateNote }) 
         ? `${s.lines.length} item${s.lines.length === 1 ? '' : 's'} ${fmt(s.subtotal)} · tax ${fmt(s.tax)}`
         : `share ${fmt(s.subtotal)} · tax ${fmt(s.tax)}`;
     ctx.fillText(fit(ctx, meta, W - PAD * 2 - 40 - (conv ? 260 : 0)), PAD + 40, top + 100);
+    if (settle[i]) {
+      setFont(ctx, 700, 28);
+      ctx.fillStyle = C.ink;
+      ctx.fillText(fit(ctx, settle[i], W - PAD * 2 - 40), PAD + 40, top + (conv ? 150 : 142));
+    }
     // divider
     y += ROW;
     if (i < people.length - 1) {

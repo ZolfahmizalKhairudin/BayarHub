@@ -14,6 +14,7 @@ export function newBill(people) {
     currency: 'MYR',
     convertTo: '',
     equalAmount: '',
+    paidBy: '',
     people: people ?? [
       { id: uid(), name: 'Me' },
       { id: uid(), name: '' },
