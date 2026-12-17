@@ -24,6 +24,18 @@ const SUBTOTAL = /\b(sub\s*-?\s*total|subtotal|jumlah\s*kecil)\b/i;
 const TOTAL = /\b(grand\s*total|total|jumlah|amount\s*due|nett?\s*total)\b/i;
 const PERCENT = /(\d{1,2}(?:\.\d{1,2})?)\s*%/;
 
+/** "Berjaya Starbucks Coffee Company Sdn Bhd (462026-H)" -> "Berjaya Starbucks Coffee". */
+export function shopName(raw = '') {
+  return String(raw)
+    .replace(/\([^)]*\d[^)]*\)/g, ' ') // registration numbers
+    .replace(/\b(sdn\.?\s*bhd|bhd|berhad|pte\.?\s*ltd|pvt\.?\s*ltd|co\.?\s*,?\s*ltd|ltd|limited|inc|llc|plc|tbk|company|corporation|corp|enterprise|trading)\b\.?/gi, ' ')
+    .replace(/^\s*(pt|cv)\.?\s+/i, '')
+    .replace(/[\s,.&-]+$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, 40);
+}
+
 export function parseAmount(raw, whole = false) {
   let s = raw.replace(/\s/g, '');
   if (whole) return parseFloat(s.replace(/[.,]/g, ''));
@@ -106,7 +118,7 @@ export function parseReceipt(text, { decimals = 2 } = {}) {
     if (!m) {
       // The store name is usually the first wordy line above any prices.
       if (!seenMoney && !out.name && /[A-Za-z]{3,}/.test(line) && line.length <= 40 && !SKIP.some((r) => r.test(line))) {
-        out.name = line.replace(/[^\p{L}\p{N}&'’ .-]/gu, '').trim();
+        out.name = shopName(line.replace(/[^\p{L}\p{N}&'’ .()-]/gu, ''));
       }
       continue;
     }

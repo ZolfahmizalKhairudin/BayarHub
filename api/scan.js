@@ -1,7 +1,7 @@
 // Reads a receipt photo with Gemini and returns it in the same shape as
 // parseReceipt() in src/lib/receipt.js. The API key stays on the server.
 import { GoogleGenAI } from '@google/genai';
-import { settleItems } from '../src/lib/receipt.js';
+import { settleItems, shopName } from '../src/lib/receipt.js';
 
 export const config = { maxDuration: 30 };
 
@@ -18,7 +18,7 @@ Return only what is printed on the receipt. Never invent items or amounts.
 - service_charge and tax: the printed amounts, 0 if absent. service_pct and tax_pct: the printed percentages, 0 if absent.
 - discount: only discounts on the whole bill (not tied to one item), as a positive number, 0 if none.
 - total: the final amount due, 0 if unreadable.
-- store_name: the shop or restaurant name, or "" if unclear.
+- store_name: the name customers know the shop by, short, in Title Case, plus the branch if printed (e.g. "Starbucks Kangar Jaya", not "Berjaya Starbucks Coffee Company Sdn Bhd"). "" if unclear.
 - Amounts are plain numbers in the receipt's currency with no symbols or thousands separators.
 - If the image is not a receipt, return an empty items list.`;
 
@@ -64,7 +64,7 @@ export function toReceipt(g) {
   const items = settleItems(lines, discount);
   const itemsTotal = num(items.reduce((s, it) => s + it.price * it.qty, 0));
   return {
-    name: String(g?.store_name ?? '').trim().slice(0, 40),
+    name: shopName(g?.store_name),
     items,
     itemsTotal,
     subtotal: num(g?.subtotal) || null,

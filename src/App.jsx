@@ -122,7 +122,8 @@ export default function App() {
     const sub = r.items.reduce((s, it) => s + it.price * it.qty, 0);
     updateBill((b) => ({
       ...b,
-      name: b.name.trim() ? b.name : r.name || b.name,
+      // Follow the latest receipt unless the user typed a name of their own.
+      ...(r.name && (!b.name.trim() || b.nameAuto) ? { name: r.name, nameAuto: true } : {}),
       // Blank rows left over from manual entry would only get in the way.
       items: [
         ...b.items.filter((it) => !isBlank(it)),
@@ -245,7 +246,7 @@ export default function App() {
         <input
           className="bill-name"
           value={bill.name}
-          onChange={(e) => set({ name: e.target.value })}
+          onChange={(e) => set({ name: e.target.value, nameAuto: false })}
           placeholder="Name this bill"
           aria-label="Bill name"
           maxLength={60}

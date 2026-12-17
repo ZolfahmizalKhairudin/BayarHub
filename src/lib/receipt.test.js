@@ -108,3 +108,13 @@ Total Sales (Incl. ST) RM 30.30`;
     expect(r.subtotal).toBe(28.58);
   });
 });
+
+describe('shopName', () => {
+  it('drops legal suffixes and registration numbers', async () => {
+    const { shopName } = await import('./receipt.js');
+    expect(shopName('BERJAYA STARBUCKS COFFEE COMPANY SDN BHD (462026-H)')).toBe('BERJAYA STARBUCKS COFFEE');
+    expect(shopName('Restoran Kayu Nasi Kandar')).toBe('Restoran Kayu Nasi Kandar');
+    expect(shopName('PT Kopi Kenangan Tbk')).toBe('Kopi Kenangan');
+    expect(shopName('Ya Kun Kaya Toast Pte. Ltd.')).toBe('Ya Kun Kaya Toast');
+  });
+});
