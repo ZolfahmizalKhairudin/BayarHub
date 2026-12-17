@@ -84,6 +84,7 @@ export const api = {
   removeBill: (code, auth, id) => call(`/${code}/bills?id=${encodeURIComponent(id)}`, { method: 'DELETE', ...auth }),
   join: (code, id, name) => call(`/${code}/join`, { method: 'POST', body: { id, name } }),
   pay: (code, from, to, amount) => call(`/${code}/payments`, { method: 'POST', body: { from, to, amount } }),
+  claim: (code, bill, item, member, on) => call(`/${code}/claim`, { method: 'POST', body: { bill, item, member, on } }),
   unpay: (code, id) => call(`/${code}/payments?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
@@ -106,6 +107,36 @@ export const groupUrl = (code) => `${location.origin}/g/${code}`;
 
 // ---------- balances ----------
 
+/**
+ * A bill as everyone sees it: the owner's "who had it", with each member's own taps on top.
+ * A member who tapped an item but isn't on the bill yet is added to it.
+ * Returns the bill unchanged when nobody has tapped anything.
+ */
+export function applyClaims(bill, members = {}) {
+  const claims = bill.claims;
+  if (!claims || !Object.keys(claims).length) return bill;
+  const seen = bill.claimsSeen ?? 0;
+  const people = [...bill.people];
+  const items = bill.items.map((it) => {
+    const c = claims[it.id];
+    if (!c) return it;
+    let sharedBy = it.sharedBy;
+    for (const [id, { on, at }] of Object.entries(c)) {
+      if ((at ?? 0) <= seen) continue; // already folded into the owner's copy
+      if (on && !sharedBy.includes(id)) {
+        sharedBy = [...sharedBy, id];
+        if (!people.some((p) => p.id === id)) people.push({ id, name: members[id]?.name ?? '' });
+      } else if (!on && sharedBy.includes(id)) sharedBy = sharedBy.filter((x) => x !== id);
+    }
+    return sharedBy === it.sharedBy ? it : { ...it, sharedBy };
+  });
+  return { ...bill, people, items };
+}
+
+/** The newest tap time on a bill (0 when none). */
+export const lastClaim = (bill) =>
+  Math.max(0, ...Object.values(bill.claims ?? {}).flatMap((c) => Object.values(c).map((x) => x.at ?? 0)));
+
 /** Bill members in join order. */
 export function memberList(group) {
   return Object.entries(group.members ?? {})
@@ -125,7 +156,8 @@ export function groupBalances(group) {
   const bills = [];
   const notCounted = [];
 
-  for (const bill of Object.values(group.bills ?? {}).sort((a, b) => a.createdAt - b.createdAt)) {
+  for (const raw of Object.values(group.bills ?? {}).sort((a, b) => a.createdAt - b.createdAt)) {
+    const bill = applyClaims(raw, group.members);
     const split = computeSplit(bill);
     const rate = bill.currency === group.currency ? 1 : bill.groupRate;
     const payer = bill.people.find((p) => p.id === bill.paidBy);

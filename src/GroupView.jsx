@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Undo2, Users, X } from 'lucide-react';
-import { formatMoney } from './lib/split.js';
+import { formatMoney, toCents } from './lib/split.js';
 import { currency } from './lib/currencies.js';
 import { api, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
 import { uid } from './lib/store.js';
@@ -9,7 +9,7 @@ import { InviteSheet } from './InviteSheet.jsx';
 
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short' });
 
-export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setToast }) {
+export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGroup, setToast }) {
   // Start from the last copy on this phone (instant), then refresh.
   const [group, setGroup] = useState(() => cachedGroup(code));
   const [error, setError] = useState('');
@@ -45,6 +45,7 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
       setGroup(group);
       setError('');
       cacheGroup(group);
+      onGroup?.(group);
       setEntry(rememberGroup({ code, name: group.name, currency: group.currency }));
     } catch (e) {
       if (mine !== seq.current) return;
@@ -164,6 +165,19 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
     }
   };
   const addPayment = (t) => (g) => ({ ...g, payments: [...g.payments, { id: `tmp-${uid()}`, from: t.from, to: t.to, amount: t.amount, at: new Date().toISOString() }] });
+  // Tap an item you had (or untap it). Shown at once, saved beside the bill.
+  const claim = (b, it, on) =>
+    run(
+      `claim-${b.id}-${it.id}`,
+      () => api.claim(code, b.id, it.id, me, on),
+      null,
+      (g) => {
+        const raw = g.bills[b.id];
+        if (!raw) return g;
+        const claims = { ...(raw.claims ?? {}), [it.id]: { ...(raw.claims?.[it.id] ?? {}), [me]: { on, at: Date.now() } } };
+        return { ...g, bills: { ...g.bills, [b.id]: { ...raw, claims } } };
+      },
+    );
   const dropPayment = (id) => (g) => ({ ...g, payments: g.payments.filter((p) => p.id !== id) });
 
   const pay = (t) =>
@@ -367,6 +381,42 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
                   </button>
                   {isOpen && (
                     <div className="gbill-more">
+                      {b.mode === 'items' && b.items.length > 0 && (
+                        <>
+                          <p className="gitems-h">{me && !group.closed ? 'Tap Mine on what you had' : 'Items'}</p>
+                          <ul className="gitems">
+                            {b.items.map((it) => {
+                              const on = !!me && it.sharedBy.includes(me);
+                              return (
+                                <li key={it.id}>
+                                  <span className="gitem-name">
+                                    {it.name.trim() || 'Item'}
+                                    {(it.qty || 1) > 1 && <em> ×{it.qty}</em>}
+                                    <small>{it.sharedBy.length ? it.sharedBy.map((id) => (id === me ? 'you' : nameOf(id))).join(', ') : 'Nobody yet'}</small>
+                                  </span>
+                                  <span className="gitem-price">{formatMoney(toCents(it.price) * (it.qty || 1), b.currency, { symbol: false })}</span>
+                                  {me && !group.closed && (
+                                    <button
+                                      className={on ? 'owner on' : 'owner'}
+                                      style={{ '--c': colorOf(me) }}
+                                      aria-pressed={on}
+                                      aria-label={`${on ? 'Untap' : 'I had'} ${it.name.trim() || 'this item'}`}
+                                      disabled={busy === `claim-${b.id}-${it.id}`}
+                                      onClick={() => claim(b, it, !on)}
+                                    >
+                                      <span className="dot swap-out" aria-hidden />
+                                      <span className="swap-ico" aria-hidden>
+                                        <Check size={14} />
+                                      </span>
+                                      Mine
+                                    </button>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </>
+                      )}
                       {x.counted ? (
                         <ul className="note-lines">
                           {x.shares

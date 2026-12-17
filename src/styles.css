@@ -2189,3 +2189,47 @@ select.text-field {
 .chip:not(.add):not(:has(.chip-x)) {
   padding-right: var(--s-3); /* same as the left side */
 }
+
+/* items in a group bill: members tap what they had */
+.gitems-h {
+  margin: 0 0 var(--s-1);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-3);
+}
+.gitems {
+  list-style: none;
+  margin: 0 0 var(--s-3);
+  padding: 0;
+}
+.gitems li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+  border-top: 1px dashed var(--line);
+  font-size: 15px;
+}
+.gitem-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.gitem-name em {
+  font-style: normal;
+  color: var(--ink-3);
+}
+.gitem-name small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.gitem-price {
+  font-weight: 650;
+}
+.gitems .owner {
+  min-height: 36px;
+  padding: 0 var(--s-3) 0 var(--s-2);
+}

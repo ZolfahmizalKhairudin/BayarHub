@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupBalances, pairBreakdown, settle } from './groups.js';
+import { applyClaims, groupBalances, lastClaim, pairBreakdown, settle } from './groups.js';
 
 const people = [
   { id: 'me', name: 'Me' },
@@ -76,5 +76,35 @@ describe('pairBreakdown', () => {
     expect(hafiz.lines.map((l) => l.amount)).toEqual([3000, -500]);
     expect(hafiz.total).toBe(3500);
     expect(hafiz.lines.reduce((s, l) => s + l.amount, 0) + hafiz.through).toBe(hafiz.total);
+  });
+});
+
+describe('applyClaims', () => {
+  const bill = {
+    id: 'x', name: 'x', mode: 'items', taxRate: '0', currency: 'MYR', paidBy: 'me', createdAt: 1,
+    people: [{ id: 'me', name: 'Me' }, { id: 'aina', name: 'Aina' }],
+    items: [
+      { id: 'i1', name: 'Rice', price: '10', qty: 1, sharedBy: ['me'] },
+      { id: 'i2', name: 'Tea', price: '4', qty: 1, sharedBy: ['me', 'aina'] },
+    ],
+  };
+  it('puts members on items they tapped and takes them off ones they untapped', () => {
+    const out = applyClaims(
+      { ...bill, claims: { i1: { aina: { on: true, at: 5 }, hafiz: { on: true, at: 6 } }, i2: { aina: { on: false, at: 7 } } } },
+      { hafiz: { name: 'Hafiz' } },
+    );
+    expect(out.items[0].sharedBy).toEqual(['me', 'aina', 'hafiz']);
+    expect(out.items[1].sharedBy).toEqual(['me']);
+    expect(out.people.map((p) => p.name)).toEqual(['Me', 'Aina', 'Hafiz']);
+  });
+  it('skips taps the owner already took in', () => {
+    const out = applyClaims({ ...bill, claimsSeen: 6, claims: { i2: { aina: { on: false, at: 6 } } } });
+    expect(out.items[1].sharedBy).toEqual(['me', 'aina']);
+    expect(lastClaim({ claims: { i2: { aina: { on: false, at: 6 } }, i1: { me: { on: true, at: 9 } } } })).toBe(9);
+  });
+  it('counts a tapped item in the balances', () => {
+    const group = { currency: 'MYR', members: {}, payments: [], bills: { x: { ...bill, claims: { i1: { aina: { on: true, at: 1 } } } } } };
+    // Rice 10 now split me/aina: aina owes 5 + tea 2
+    expect(groupBalances(group).net).toEqual({ me: 700, aina: -700 });
   });
 });

@@ -36,12 +36,27 @@ alter table public.payments enable row level security;
 
 -- Add or replace one bill, and make sure everyone on it is a member.
 -- Done in one statement so two quick saves can never undo each other.
+-- Items other members tapped ("claims") are kept unless the bill's owner has already
+-- seen them (claimsSeen), so a save from the owner's phone never wipes a friend's tap.
 create or replace function public.group_put_bill(p_code text, p_bill jsonb)
 returns void
 language sql
 as $$
   update public.groups g
-     set bills = g.bills || jsonb_build_object(p_bill->>'id', p_bill),
+     set bills = g.bills || jsonb_build_object(
+           p_bill->>'id',
+           (p_bill - 'claims') || jsonb_build_object('claims', coalesce((
+             select jsonb_object_agg(i.key, i.kept)
+               from (
+                 select it.key,
+                        (select jsonb_object_agg(m.key, m.value)
+                           from jsonb_each(it.value) m
+                          where coalesce((m.value->>'at')::bigint, 0) > coalesce((p_bill->>'claimsSeen')::bigint, 0)) as kept
+                   from jsonb_each(coalesce(g.bills->(p_bill->>'id')->'claims', '{}'::jsonb)) it
+               ) i
+              where i.kept is not null
+           ), '{}'::jsonb))
+         ),
          members = g.members || coalesce((
            select jsonb_object_agg(
                     p->>'id',
@@ -65,6 +80,27 @@ as $$
    where code = p_code;
 $$;
 
+-- A member taps (or untaps) an item they had. Stored beside the bill's own "who had it",
+-- so it survives the owner's next save.
+create or replace function public.group_claim(p_code text, p_bill text, p_item text, p_member text, p_on boolean, p_at bigint)
+returns boolean
+language sql
+as $$
+  update public.groups g
+     set bills = jsonb_set(
+           g.bills,
+           array[p_bill, 'claims'],
+           coalesce(g.bills->p_bill->'claims', '{}'::jsonb) || jsonb_build_object(
+             p_item,
+             coalesce(g.bills->p_bill->'claims'->p_item, '{}'::jsonb)
+               || jsonb_build_object(p_member, jsonb_build_object('on', p_on, 'at', p_at))
+           )
+         ),
+         updated_at = now()
+   where g.code = p_code and g.bills ? p_bill
+  returning true;
+$$;
+
 -- A friend adds themselves from the invite page.
 create or replace function public.group_join(p_code text, p_id text, p_name text)
 returns void
@@ -83,6 +119,8 @@ $$;
 revoke all on function public.group_put_bill(text, jsonb)     from public, anon, authenticated;
 revoke all on function public.group_remove_bill(text, text)   from public, anon, authenticated;
 revoke all on function public.group_join(text, text, text)    from public, anon, authenticated;
+revoke all on function public.group_claim(text, text, text, text, boolean, bigint) from public, anon, authenticated;
 grant execute on function public.group_put_bill(text, jsonb)   to service_role;
 grant execute on function public.group_remove_bill(text, text) to service_role;
 grant execute on function public.group_join(text, text, text)  to service_role;
+grant execute on function public.group_claim(text, text, text, text, boolean, bigint) to service_role;

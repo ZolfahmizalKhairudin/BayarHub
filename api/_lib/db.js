@@ -104,6 +104,8 @@ export function cleanBill(b) {
     paidBy: ids.has(String(b.paidBy)) ? String(b.paidBy) : '',
     by: ID_RE.test(String(b.by ?? '')) ? String(b.by) : '',
     groupRate: Number.isFinite(+b.groupRate) && +b.groupRate > 0 ? +b.groupRate : null,
+    // Newest friend tap the owner's phone has folded in; the server keeps any newer ones.
+    claimsSeen: Number.isFinite(+b.claimsSeen) && +b.claimsSeen > 0 ? Math.round(+b.claimsSeen) : 0,
     people,
     items,
     createdAt: +b.createdAt || Date.now(),

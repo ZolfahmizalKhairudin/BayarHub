@@ -4,7 +4,7 @@ import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { fetchRates, useRates } from './lib/rates.js';
 import { newBill, useBills, uid } from './lib/store.js';
-import { api, billAuth, cachedGroup, forgetGroup, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
+import { api, applyClaims, billAuth, cachedGroup, lastClaim, forgetGroup, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
 import { groupCodeIn, useRoute } from './lib/route.js';
 import { GroupView } from './GroupView.jsx';
 import { QrScanSheet } from './QrScanSheet.jsx';
@@ -404,6 +404,20 @@ export default function App() {
     navigate('/');
   };
 
+  // Friends tap items they had on the group page. The owner's copy here takes those taps in,
+  // and marks how far it got (claimsSeen) so its next save doesn't undo them.
+  const takeClaims = (group) => {
+    const entry = groupEntry(group.code);
+    for (const local of bills) {
+      if (local.groupCode !== group.code || !billAuth(entry, local.id)) continue;
+      const server = group.bills[local.id];
+      const last = server ? lastClaim(server) : 0;
+      if (!(last > (local.claimsSeen ?? 0))) continue;
+      const merged = applyClaims({ ...local, claims: server.claims, claimsSeen: local.claimsSeen ?? 0 }, group.members);
+      patchBill(local.id, { items: merged.items, people: merged.people, claimsSeen: last });
+    }
+  };
+
   // Forget a group on this phone, with its bills: they only made sense inside the group.
   const leaveGroup = (code) => {
     forgetGroup(code);
@@ -480,7 +494,7 @@ export default function App() {
   if (groupCode)
     return (
       <>
-        <GroupView key={groupCode} code={groupCode} navigate={navigate} onAddBill={addGroupBill} onEditBill={editGroupBill} onLeave={leaveGroup} setToast={setToast} />
+        <GroupView key={groupCode} code={groupCode} navigate={navigate} onAddBill={addGroupBill} onEditBill={editGroupBill} onLeave={leaveGroup} onGroup={takeClaims} setToast={setToast} />
         {toastEl}
         {historyEl}
         {qrEl}
