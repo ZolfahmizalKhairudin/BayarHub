@@ -2380,3 +2380,114 @@ select.text-field {
   margin-bottom: var(--s-1);
   border-bottom: 1px solid var(--line);
 }
+
+/* first-visit gate */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--shell);
+  color: var(--on-shell-2);
+  padding: max(var(--s-6), env(safe-area-inset-top)) var(--s-5, 20px) max(var(--s-6), env(safe-area-inset-bottom));
+  animation: gate-in 240ms var(--ease) both;
+}
+.gate:focus {
+  outline: none;
+}
+@keyframes gate-in {
+  from { opacity: 0; }
+}
+.gate-card {
+  max-width: 400px;
+  margin: 0 auto;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.gate-card p {
+  margin: 0;
+}
+.gate-logo {
+  font-size: 30px;
+  margin-top: var(--s-5, 20px);
+}
+.gate-logo .hub {
+  padding: 4px 7px 5px;
+}
+.gate h1 {
+  margin: var(--s-5, 20px) 0 var(--s-4);
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--on-shell);
+  text-wrap: balance;
+}
+.gate-pill {
+  display: inline-block;
+  padding: var(--s-2) var(--s-4);
+  border: 2px dotted rgb(255 255 255 / 0.45);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  margin-bottom: var(--s-4) !important;
+}
+.gate-body {
+  text-wrap: pretty;
+}
+.gate-hot {
+  color: var(--hub);
+  font-weight: 600;
+}
+.gate-actions {
+  display: grid;
+  gap: var(--s-4);
+  margin: var(--s-6) var(--s-3);
+}
+.gate-btn {
+  min-height: 64px;
+  padding: var(--s-3) var(--s-5, 20px);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--on-shell-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 120ms var(--ease);
+}
+@media (hover: hover) {
+  .gate-btn:hover {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--on-shell);
+  }
+}
+.gate-btn:active {
+  transform: scale(0.98);
+}
+.gate-btn:focus-visible {
+  outline: 2px solid var(--hub);
+  outline-offset: 3px;
+}
+.gate-fine {
+  display: grid;
+  gap: var(--s-1);
+  font-size: 16px;
+}
+.gate-fine-h,
+.gate-fine .strong {
+  font-weight: 700;
+}
+.gate-fine-h {
+  color: var(--on-shell);
+}
+.gate-copy {
+  margin-top: var(--s-6) !important;
+  font-size: 15px;
+  color: rgb(255 255 255 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate { animation: none; }
+}
