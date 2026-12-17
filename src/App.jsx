@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft } from 'lucide-react';
+import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp } from 'lucide-react';
 import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js';
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { useRates } from './lib/rates.js';
 import { useBills, uid } from './lib/store.js';
 import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
+import { ScanSheet } from './ScanSheet.jsx';
 
 const NOTE_COLORS = ['blue', 'green', 'red', 'orange', 'teal', 'purple'];
 const TAX_PRESETS = ['0', '6', '8', '10'];
@@ -26,6 +27,10 @@ export default function App() {
   const itemsSubtotal = useMemo(() => bill.items.reduce((s, it) => s + toCents(it.price) * (it.qty || 1), 0), [bill.items]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [scanFile, setScanFile] = useState(null);
+  const cameraRef = useRef(null);
+  const uploadRef = useRef(null);
+  const lastPicker = useRef('camera');
   const focusRef = useRef(null);
 
   useEffect(() => {
@@ -68,6 +73,41 @@ export default function App() {
   const toggleAll = (item) => {
     const all = bill.people.every((p) => item.sharedBy.includes(p.id));
     setItem(item.id, { sharedBy: all ? [] : bill.people.map((p) => p.id) });
+  };
+
+  const pickPhoto = (kind) => {
+    lastPicker.current = kind;
+    (kind === 'camera' ? cameraRef : uploadRef).current?.click();
+  };
+  const onPhoto = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) setScanFile(f);
+  };
+  const addScanned = (r) => {
+    const sub = r.items.reduce((s, it) => s + it.price * it.qty, 0);
+    updateBill((b) => ({
+      ...b,
+      name: b.name.trim() ? b.name : r.name || b.name,
+      items: [
+        ...b.items,
+        ...r.items.map((it) => ({
+          id: uid(),
+          name: it.name,
+          price: it.price.toFixed(currency(b.currency).decimals === 0 ? 0 : 2),
+          qty: it.qty,
+          sharedBy: [],
+        })),
+      ],
+      taxRate: r.pct != null ? String(r.pct) : b.taxRate,
+      equalAmount: b.mode === 'equal' ? (r.subtotal ?? sub).toFixed(2) : b.equalAmount,
+    }));
+    setScanFile(null);
+    setToast(
+      bill.mode === 'equal'
+        ? `Bill amount and tax filled from the receipt.`
+        : `Added ${r.items.length} item${r.items.length === 1 ? '' : 's'}. Now tap who had each one.`,
+    );
   };
 
   const share = async () => {
@@ -202,6 +242,14 @@ export default function App() {
                 aria-label={`Bill amount before tax, in ${currency(cur).name}`}
               />
             </label>
+            <div className="scan-btns compact">
+              <button className="scan-btn alt" onClick={() => pickPhoto('camera')}>
+                <Camera size={18} aria-hidden /> Scan
+              </button>
+              <button className="scan-btn alt" onClick={() => pickPhoto('upload')}>
+                <ImageUp size={18} aria-hidden /> Upload
+              </button>
+            </div>
             {bill.items.length > 0 && (
               <button className="link-btn" onClick={() => set({ equalAmount: (itemsSubtotal / 100).toFixed(2) })}>
                 Use item total ({fmt(itemsSubtotal)})
@@ -214,9 +262,17 @@ export default function App() {
               <h2 id="items-h">Items</h2>
               <span className="hint">tap who had it</span>
             </div>
+            <div className="scan-btns">
+              <button className="scan-btn" onClick={() => pickPhoto('camera')}>
+                <Camera size={20} aria-hidden /> Scan receipt
+              </button>
+              <button className="scan-btn alt" onClick={() => pickPhoto('upload')}>
+                <ImageUp size={20} aria-hidden /> Upload photo
+              </button>
+            </div>
             {bill.items.length === 0 && (
               <div className="empty">
-                <p>Add each dish or drink from the receipt, then tap the people who shared it.</p>
+                <p>Scan the receipt, or add each dish yourself. Then tap the people who shared it.</p>
               </div>
             )}
             <ul className="items">
@@ -373,6 +429,19 @@ export default function App() {
           {toast}
         </div>
       )}
+
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+      <input ref={uploadRef} type="file" accept="image/*" hidden onChange={onPhoto} />
+      <ScanSheet
+        file={scanFile}
+        code={cur}
+        onClose={() => setScanFile(null)}
+        onAdd={addScanned}
+        onRetry={() => {
+          setScanFile(null);
+          setTimeout(() => pickPhoto(lastPicker.current), 50);
+        }}
+      />
 
       <HistorySheet
         open={historyOpen}

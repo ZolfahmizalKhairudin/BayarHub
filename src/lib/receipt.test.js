@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest';
+import { parseReceipt, effectiveTaxPct, parseAmount } from './receipt.js';
+
+const MAMAK = `
+RESTORAN KAYU NASI KANDAR
+No 12, Jalan SS2/24, Petaling Jaya
+Tel: 03-7876 1234
+SST Reg No: W10-1808-31012345
+Invoice: 000812   Table: 7
+Date: 17/12/2026 21:04
+1 Nasi Kandar Ayam      14.90
+3 x 2.00 Roti Canai      6.00
+Ikan Bakar              38.00
+4 Teh Tarik             11.20
+Mee Goreng Mamak         9.50
+Sub Total               79.60
+Service Charge 10%       7.96
+SST 6%                   5.25
+Rounding                -0.01
+TOTAL                   92.80
+Cash                   100.00
+Change                   7.20
+Thank you, come again!
+`;
+
+describe('parseReceipt', () => {
+  const r = parseReceipt(MAMAK);
+  it('finds the store name', () => {
+    expect(r.name).toBe('RESTORAN KAYU NASI KANDAR');
+  });
+  it('finds items with quantities and unit prices', () => {
+    expect(r.items).toEqual([
+      { name: 'Nasi Kandar Ayam', qty: 1, price: 14.9 },
+      { name: 'Roti Canai', qty: 3, price: 2 },
+      { name: 'Ikan Bakar', qty: 1, price: 38 },
+      { name: 'Teh Tarik', qty: 4, price: 2.8 },
+      { name: 'Mee Goreng Mamak', qty: 1, price: 9.5 },
+    ]);
+    expect(r.itemsTotal).toBe(79.6);
+  });
+  it('separates charges from items', () => {
+    expect(r.subtotal).toBe(79.6);
+    expect(r.service).toBe(7.96);
+    expect(r.servicePct).toBe(10);
+    expect(r.tax).toBe(5.25);
+    expect(r.taxPct).toBe(6);
+    expect(r.total).toBe(92.8);
+  });
+  it('derives one tax % that reproduces the printed charges', () => {
+    expect(effectiveTaxPct(r)).toBe(16.6);
+  });
+});
+
+describe('parseAmount', () => {
+  it('handles thousands and comma decimals', () => {
+    expect(parseAmount('1,234.50')).toBe(1234.5);
+    expect(parseAmount('12,50')).toBe(12.5);
+    expect(parseAmount('85.000,00')).toBe(85000);
+  });
+});
+
+describe('effectiveTaxPct fallback', () => {
+  it('compounds printed rates when amounts are missing', () => {
+    expect(effectiveTaxPct({ subtotal: null, itemsTotal: 0, tax: 0, service: 0, taxPct: 6, servicePct: 10 })).toBe(16.6);
+    expect(effectiveTaxPct({ subtotal: 50, itemsTotal: 50, tax: 0, service: 0, taxPct: null, servicePct: null })).toBe(null);
+  });
+});
+
+describe('whole-unit currencies', () => {
+  it('reads rupiah receipts with dot thousands', () => {
+    const r = parseReceipt(`WARUNG BU SRI
+2 Nasi Goreng 50.000
+Es Teh Manis 8.000
+Subtotal 58.000
+PB1 10% 5.800
+Total 63.800`, { decimals: 0 });
+    expect(r.items).toEqual([
+      { name: 'Nasi Goreng', qty: 2, price: 25000 },
+      { name: 'Es Teh Manis', qty: 1, price: 8000 },
+    ]);
+    expect(r.tax).toBe(5800);
+    expect(effectiveTaxPct(r)).toBe(10);
+  });
+});

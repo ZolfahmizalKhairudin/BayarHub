@@ -1112,3 +1112,222 @@ h2 {
 .bill-name:focus {
   border-bottom-color: var(--hub);
 }
+
+/* ---------- receipt scan ---------- */
+.scan-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.scan-btns.compact {
+  margin: 4px 0 0;
+}
+.scan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ink);
+  background: var(--hub);
+  color: var(--on-hub);
+  font-weight: 750;
+  font-size: 15px;
+  transition: transform 120ms var(--ease), background 160ms var(--ease);
+}
+.scan-btn.alt {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.scan-btns.compact .scan-btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+.scan-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .scan-btn:hover {
+    background: var(--hub-hover);
+  }
+  .scan-btn.alt:hover {
+    background: #fff;
+  }
+}
+
+.sheet.scan .sheet-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scan-reading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0 12px;
+}
+.scan-thumb {
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  flex: none;
+}
+.scan-progress {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.scan-progress strong {
+  font-size: 16px;
+}
+.scan-progress span {
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #dcdcda;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--hub);
+  transform-origin: left;
+  transition: transform 300ms var(--ease);
+}
+.scan-fail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 8px 0;
+  color: var(--ink);
+}
+.scan-fail > svg {
+  color: var(--warn);
+  margin-top: 2px;
+}
+.scan-fail p {
+  margin: 4px 0 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.scan-fail .btn {
+  grid-column: 1 / -1;
+}
+.scan-lead {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.scan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 38dvh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+.scan-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.scan-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tick {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--ink-3);
+  color: var(--on-hub);
+  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+}
+.scan-row.on .tick {
+  background: var(--hub);
+  border-color: var(--ink);
+}
+.scan-row input:focus-visible + .tick {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.scan-row:not(.on) .scan-name,
+.scan-row:not(.on) .scan-price {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.scan-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scan-name em {
+  font-style: normal;
+  color: var(--ink-3);
+}
+.scan-price {
+  font-weight: 700;
+  font-stretch: 110%;
+}
+.scan-sum {
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.scan-sum div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scan-sum dt {
+  color: var(--ink-2);
+}
+.scan-sum dd {
+  margin: 0;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.scan-sum .ok dd {
+  color: #1f6b3a;
+}
+.scan-sum .off dd {
+  color: var(--warn);
+}
+.scan-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.scan-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
