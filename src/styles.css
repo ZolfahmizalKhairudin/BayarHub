@@ -767,8 +767,14 @@ svg.lucide {
 /* currency */
 .cur-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-3);
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--s-2);
+}
+.swap-cur {
+  align-self: end;
+}
+.swap-cur:disabled {
+  opacity: 0.35;
 }
 .select-field {
   display: flex;

@@ -91,6 +91,52 @@ export default function App() {
     set(fill ? { mode: m, equalAmount: amount, equalAuto: true } : { mode: m });
     if (fill && amount !== bill.equalAmount) setToast(`Bill amount set to ${fmt(itemsSubtotal)} from your items.`);
   };
+  // Reverse the two currencies, converting every price at today's rate.
+  // Reversing straight back restores the exact original prices.
+  const swapSig = (b) => JSON.stringify([b.currency, b.equalAmount, b.items.map((it) => [it.id, it.price])]);
+  const swapCurrency = () => {
+    if (!convertTo || !rate) return;
+    const back = bill.swap && bill.swap.after === swapSig(bill) ? bill.swap.before : null;
+    let next;
+    if (back) {
+      next = {
+        ...bill,
+        currency: back.currency,
+        convertTo: back.convertTo,
+        equalAmount: back.equalAmount,
+        items: bill.items.map((it) => (it.id in back.prices ? { ...it, price: back.prices[it.id] } : it)),
+        swap: null,
+      };
+    } else {
+      const dp = currency(convertTo).decimals;
+      const conv = (v) => {
+        const n = (toCents(v) / 100) * rate;
+        return v === '' || v == null ? v : dp === 0 ? String(Math.round(n)) : n.toFixed(2);
+      };
+      next = {
+        ...bill,
+        currency: convertTo,
+        convertTo: cur,
+        equalAmount: conv(bill.equalAmount),
+        items: bill.items.map((it) => ({ ...it, price: conv(it.price) })),
+      };
+      next.swap = {
+        before: {
+          currency: cur,
+          convertTo,
+          equalAmount: bill.equalAmount,
+          prices: Object.fromEntries(bill.items.map((it) => [it.id, it.price])),
+        },
+        after: swapSig(next),
+      };
+    }
+    const prev = bill;
+    updateBill(() => next);
+    setToast(back ? `Back to ${next.currency} prices.` : `Prices converted to ${next.currency} at 1 ${cur} = ${fmtRate(rate)} ${convertTo}.`, {
+      label: 'Undo',
+      run: () => updateBill(() => prev),
+    });
+  };
   const clearAmount = () => {
     const prev = { equalAmount: bill.equalAmount, items: bill.items };
     updateBill((b) => ({ ...b, equalAmount: '', equalAuto: false, items: [] }));
@@ -515,6 +561,7 @@ export default function App() {
           convertTo={convertTo}
           onCurrency={(code) => set({ currency: code, convertTo: bill.convertTo === code ? '' : bill.convertTo })}
           onConvert={(code) => set({ convertTo: code })}
+          onSwap={swapCurrency}
           rates={rates}
           rate={rate}
         />
@@ -766,7 +813,7 @@ export const fmtRate = (r) => (r >= 100 ? r.toLocaleString('en-MY', { maximumFra
 
 const ratesDate = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
+function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, onSwap, rates, rate }) {
   const regions = [...new Set(CURRENCIES.map((c) => c.region))];
   const options = (exclude) =>
     regions.map((r) => (
@@ -794,6 +841,15 @@ function CurrencyPanel({ cur, convertTo, onCurrency, onConvert, rates, rate }) {
             {options()}
           </select>
         </label>
+        <button
+          className="icon-btn swap-cur"
+          onClick={onSwap}
+          disabled={!convertTo || !rate}
+          aria-label={convertTo ? `Reverse: make ${convertTo} the bill currency and convert the prices` : 'Reverse currencies'}
+          title="Reverse"
+        >
+          <ArrowRightLeft size={18} />
+        </button>
         <label className="select-field">
           <span>Also show in</span>
           <select value={convertTo} onChange={(e) => onConvert(e.target.value)}>
