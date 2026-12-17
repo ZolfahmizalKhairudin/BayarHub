@@ -369,7 +369,8 @@ export default function App() {
       }
       send = { ...bill, people, ...rateFields };
     }
-    const { code, token } = await api.create({ name, currency: gc, members: people, bill: send });
+    // The group starts with just you. Others join with the QR, or come in on a bill you add.
+    const { code, token } = await api.create({ name, currency: gc, members: people.slice(0, 1), bill: send });
     rememberGroup({ code, name, currency: gc, token, me: bill.people[0]?.id });
     if (withBill)
       patchBill(bill.id, {

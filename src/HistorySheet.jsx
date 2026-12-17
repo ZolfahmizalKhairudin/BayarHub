@@ -24,7 +24,7 @@ export function HistorySheet({ open, onClose, bills, currentId, current, current
     setForm({
       name: canAdd ? current.name.trim() : '',
       currency: current?.convertTo || current?.currency || 'MYR',
-      withBill: !!canAdd,
+      withBill: false, // start with just you unless you choose to bring this bill and its people
       // Friends will see this name, so "Me" won't do.
       me: /^me$/i.test(current?.people[0]?.name.trim() ?? '') ? '' : current?.people[0]?.name.trim() ?? '',
     });
