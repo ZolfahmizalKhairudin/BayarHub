@@ -4,7 +4,7 @@ import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { fetchRates, useRates } from './lib/rates.js';
 import { newBill, useBills, uid } from './lib/store.js';
-import { api, billAuth, forgetGroup, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
+import { api, billAuth, cachedGroup, forgetGroup, groupEntry, memberList, myGroups, newBillKey, rememberGroup } from './lib/groups.js';
 import { groupCodeIn, useRoute } from './lib/route.js';
 import { GroupView } from './GroupView.jsx';
 import { QrScanSheet } from './QrScanSheet.jsx';
@@ -301,6 +301,11 @@ export default function App() {
   // (the leader's phone, or the phone of the member who added the bill).
   const gEntry = bill.groupCode ? groupEntry(bill.groupCode) : null;
   const gAuth = billAuth(gEntry, bill.id);
+  // A bill a member added (not the leader) can only use people already in the group.
+  const memberBill = !!gAuth?.key;
+  const groupOthers = memberBill
+    ? memberList(cachedGroup(bill.groupCode) ?? { members: {} }).filter((m) => !bill.people.some((p) => p.id === m.id))
+    : [];
   const gSent = useRef('');
   const gFailed = useRef(false);
   // Send the open bill to its group. Returns true once the group has it.
@@ -574,10 +579,11 @@ export default function App() {
                 <span className="dot" aria-hidden />
                 <input
                   id={`person-${p.id}`}
+                  readOnly={memberBill}
                   value={p.name}
                   size={Math.max(3, (p.name || `Person ${i + 1}`).length)}
                   onChange={(e) => setPerson(p.id, { name: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && addPerson()}
+                  onKeyDown={(e) => e.key === 'Enter' && !memberBill && addPerson()}
                   placeholder={`Person ${i + 1}`}
                   aria-label={`Name of person ${i + 1}`}
                   maxLength={30}
@@ -590,11 +596,22 @@ export default function App() {
                 )}
               </li>
             ))}
-            <li>
-              <button className="chip add" onClick={addPerson}>
-                <Plus size={18} /> Person
-              </button>
-            </li>
+            {memberBill ? (
+              // A member's bill can only include people already in the group.
+              groupOthers.map((m) => (
+                <li key={m.id}>
+                  <button className="chip add" onClick={() => updateBill((b) => ({ ...b, people: [...b.people, { id: m.id, name: m.name }] }))}>
+                    <Plus size={18} /> {m.name}
+                  </button>
+                </li>
+              ))
+            ) : (
+              <li>
+                <button className="chip add" onClick={addPerson}>
+                  <Plus size={18} /> Person
+                </button>
+              </li>
+            )}
           </ul>
         </section>
 
