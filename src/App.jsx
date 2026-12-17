@@ -21,12 +21,12 @@ export const noteColor = (i) => `var(--note-${NOTE_COLORS[i % NOTE_COLORS.length
 export const displayName = (p, i) => p.name.trim() || `Person ${i + 1}`;
 const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1');
 
-/** Who a new item starts with: everyone when the bill is set to "All except", else nobody. */
+/** Who a new item starts with: everyone after "Select all", else nobody. */
 function newShare(b) {
   return b.everyone ? { sharedBy: b.people.map((p) => p.id), except: [] } : { sharedBy: [] };
 }
 
-/** Add someone to a bill; items set to "All except" take them in too. */
+/** Add someone to a bill; items under "Select all" take them in too. */
 function withPerson(b, person) {
   return {
     ...b,
@@ -183,11 +183,12 @@ export default function App() {
     const sharedBy = all ? [] : ids;
     setItem(item.id, item.except ? { sharedBy, except: ids.filter((id) => !sharedBy.includes(id)) } : { sharedBy });
   };
-  // Bill-wide "All except": everyone is on every item, then untick whoever didn't have something.
+  // Bill-wide "Select all": everyone is on every item (and new ones), then untick whoever didn't have something.
+  // "Unselect all" clears every item again.
   const toggleEveryone = () =>
     updateBill((b) =>
       b.everyone
-        ? { ...b, everyone: false, items: b.items.map(({ except, ...it }) => it) }
+        ? { ...b, everyone: false, items: b.items.map(({ except, ...it }) => ({ ...it, sharedBy: [] })) }
         : { ...b, everyone: true, items: b.items.map((it) => ({ ...it, sharedBy: b.people.map((p) => p.id), except: [] })) },
     );
 
@@ -718,11 +719,11 @@ export default function App() {
             </div>
             {bill.people.length > 1 && (
               <div className="everyone-row">
-                <button className={bill.everyone ? 'owner all on' : 'owner all'} aria-pressed={!!bill.everyone} onClick={toggleEveryone}>
-                  All except
+                <button className={bill.everyone ? 'owner all on' : 'owner all'} aria-pressed={!!bill.everyone} aria-label="Everyone on every item" onClick={toggleEveryone}>
+                  All
                 </button>
                 <span className="hint">
-                  {bill.everyone ? 'Everyone had every item. Untick who didn\u2019t have one.' : 'Tick everyone on every item, then untick the few who didn\u2019t.'}
+                  {bill.everyone ? 'Everyone is on every item. Untick who didn\u2019t have one.' : 'Put everyone on every item, then untick the few who didn\u2019t.'}
                 </span>
               </div>
             )}
