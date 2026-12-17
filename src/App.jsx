@@ -82,6 +82,23 @@ export default function App() {
       run: () => updateBill((b) => ({ ...b, items: [...prev, ...b.items] })),
     });
   };
+  // Going to "Equally" after entering or scanning items: carry their total over,
+  // unless the user has typed an amount of their own.
+  const switchMode = (m) => {
+    if (m === bill.mode) return;
+    const fill = m === 'equal' && itemsSubtotal > 0 && (!toCents(bill.equalAmount) || bill.equalAuto);
+    const amount = (itemsSubtotal / 100).toFixed(2);
+    set(fill ? { mode: m, equalAmount: amount, equalAuto: true } : { mode: m });
+    if (fill && amount !== bill.equalAmount) setToast(`Bill amount set to ${fmt(itemsSubtotal)} from your items.`);
+  };
+  const clearAmount = () => {
+    const prev = { equalAmount: bill.equalAmount, items: bill.items };
+    updateBill((b) => ({ ...b, equalAmount: '', equalAuto: false, items: [] }));
+    setToast('Cleared the bill amount.', {
+      label: 'Undo',
+      run: () => updateBill((b) => ({ ...b, equalAmount: prev.equalAmount, items: [...prev.items, ...b.items] })),
+    });
+  };
   const removeItem = (id) => updateBill((b) => ({ ...b, items: b.items.filter((it) => it.id !== id) }));
   const toggleOwner = (item, pid) =>
     setItem(item.id, {
@@ -118,7 +135,7 @@ export default function App() {
         })),
       ],
       taxRate: r.pct != null ? String(r.pct) : b.taxRate,
-      equalAmount: b.mode === 'equal' ? (r.subtotal ?? sub).toFixed(2) : b.equalAmount,
+      ...(b.mode === 'equal' ? { equalAmount: (r.subtotal ?? sub).toFixed(2), equalAuto: true } : {}),
     }));
     setScanFile(null);
     setToast(
@@ -269,7 +286,7 @@ export default function App() {
             ['items', 'By item'],
             ['equal', 'Equally'],
           ].map(([m, label]) => (
-            <button key={m} aria-pressed={bill.mode === m} className={bill.mode === m ? 'seg on' : 'seg'} onClick={() => set({ mode: m })}>
+            <button key={m} aria-pressed={bill.mode === m} className={bill.mode === m ? 'seg on' : 'seg'} onClick={() => switchMode(m)}>
               {label}
             </button>
           ))}
@@ -315,7 +332,13 @@ export default function App() {
           <section className="panel" aria-labelledby="amount-h">
             <div className="panel-head">
               <h2 id="amount-h">Bill amount</h2>
-              <span className="hint">before tax</span>
+              {bill.equalAmount || bill.items.length ? (
+                <button className="btn ghost md danger" onClick={clearAmount}>
+                  <Trash2 size={17} aria-hidden /> Clear all
+                </button>
+              ) : (
+                <span className="hint">before tax</span>
+              )}
             </div>
             <div className="btn-row scan-btns">
               <button className={`btn md ${Number(bill.equalAmount) > 0 ? 'secondary' : 'primary'}`} onClick={() => pickPhoto('camera')}>
@@ -330,13 +353,13 @@ export default function App() {
               <input
                 inputMode="decimal"
                 value={bill.equalAmount}
-                onChange={(e) => set({ equalAmount: cleanMoney(e.target.value) })}
+                onChange={(e) => set({ equalAmount: cleanMoney(e.target.value), equalAuto: false })}
                 placeholder="0.00"
                 aria-label={`Bill amount before tax, in ${currency(cur).name}`}
               />
             </label>
-            {bill.items.length > 0 && (
-              <button className="link-btn" onClick={() => set({ equalAmount: (itemsSubtotal / 100).toFixed(2) })}>
+            {itemsSubtotal > 0 && toCents(bill.equalAmount) !== itemsSubtotal && (
+              <button className="link-btn" onClick={() => set({ equalAmount: (itemsSubtotal / 100).toFixed(2), equalAuto: true })}>
                 Use item total ({fmt(itemsSubtotal)})
               </button>
             )}
