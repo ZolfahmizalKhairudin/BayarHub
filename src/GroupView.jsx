@@ -21,8 +21,8 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
   const [picking, setPicking] = useState(false);
   const loaded = useRef(false);
   const seq = useRef(0);
-  // Breakdown in your own payment box: shown unless you hid it (remembered on this phone).
-  const [showBd, setShowBd] = useState(() => localStorage.getItem('bayarhub:breakdown') !== 'hidden');
+  // Breakdown in your own payment box: hidden until you open it (remembered on this phone).
+  const [showBd, setShowBd] = useState(() => localStorage.getItem('bayarhub:breakdown') === 'shown');
   const toggleBd = () =>
     setShowBd((v) => {
       try {
@@ -318,9 +318,15 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, setT
                         </button>
                       )}
                       {mine && (
-                        <button className="bd-toggle" onClick={toggleBd} aria-expanded={showBd} aria-controls={`bd-${key}`}>
-                          {showBd ? 'Hide breakdown' : 'Show breakdown'}
-                          <ChevronDown size={16} className={showBd ? 'chev up' : 'chev'} aria-hidden />
+                        <button
+                          className="icon-btn bd-toggle"
+                          onClick={toggleBd}
+                          aria-expanded={showBd}
+                          aria-controls={`bd-${key}`}
+                          aria-label={showBd ? 'Hide breakdown' : 'Show breakdown'}
+                          title={showBd ? 'Hide breakdown' : 'Show breakdown'}
+                        >
+                          <ChevronDown size={20} className={showBd ? 'chev up' : 'chev'} aria-hidden />
                         </button>
                       )}
                     </div>
