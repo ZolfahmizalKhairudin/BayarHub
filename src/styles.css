@@ -88,6 +88,8 @@
 }
 html {
   scrollbar-color: var(--fill-2) transparent;
+  /* Nothing may widen the page: on iPhone that zooms the whole layout out. */
+  overflow-x: clip;
 }
 body {
   margin: 0;
@@ -384,8 +386,12 @@ svg.lucide {
 }
 .btn-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s-2);
+}
+.btn-row .btn {
+  min-width: 0;
+  padding-inline: var(--s-3);
 }
 
 .icon-btn {
@@ -559,6 +565,9 @@ svg.lucide {
 /* money inputs and selects share one field look */
 .money-field,
 .select-field select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
   height: var(--h-md);
   background: var(--surface);
   border: 1.5px solid var(--line);
@@ -767,7 +776,8 @@ svg.lucide {
 /* currency */
 .cur-grid {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* minmax(0, …): iOS sizes a <select> to its longest option, which would push the row off-screen */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: var(--s-2);
 }
 .swap-cur {
