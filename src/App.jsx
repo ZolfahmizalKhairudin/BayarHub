@@ -21,6 +21,11 @@ export const noteColor = (i) => `var(--note-${NOTE_COLORS[i % NOTE_COLORS.length
 export const displayName = (p, i) => p.name.trim() || `Person ${i + 1}`;
 const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1');
 
+/** Who a new item starts with: everyone when the bill is set to "All except", else nobody. */
+function newShare(b) {
+  return b.everyone ? { sharedBy: b.people.map((p) => p.id), except: [] } : { sharedBy: [] };
+}
+
 /** Add someone to a bill; items set to "All except" take them in too. */
 function withPerson(b, person) {
   return {
@@ -91,7 +96,7 @@ export default function App() {
   const addItem = () => {
     const id = uid();
     focusRef.current = `item-${id}`;
-    updateBill((b) => ({ ...b, items: [...b.items, { id, name: '', price: '', qty: 1, sharedBy: [] }] }));
+    updateBill((b) => ({ ...b, items: [...b.items, { id, name: '', price: '', qty: 1, ...newShare(b) }] }));
   };
   const isBlank = (it) => !it.name.trim() && toCents(it.price) === 0;
   const clearItems = () => {
@@ -173,11 +178,18 @@ export default function App() {
     setItem(item.id, item.except ? { sharedBy, except: bill.people.map((p) => p.id).filter((id) => !sharedBy.includes(id)) } : { sharedBy });
   };
   const toggleAll = (item) => {
-    const all = !item.except && bill.people.every((p) => item.sharedBy.includes(p.id));
-    setItem(item.id, { sharedBy: all ? [] : bill.people.map((p) => p.id), except: undefined });
+    const ids = bill.people.map((p) => p.id);
+    const all = ids.every((id) => item.sharedBy.includes(id));
+    const sharedBy = all ? [] : ids;
+    setItem(item.id, item.except ? { sharedBy, except: ids.filter((id) => !sharedBy.includes(id)) } : { sharedBy });
   };
-  const toggleExcept = (item) =>
-    setItem(item.id, item.except ? { except: undefined } : { except: [], sharedBy: bill.people.map((p) => p.id) });
+  // Bill-wide "All except": everyone is on every item, then untick whoever didn't have something.
+  const toggleEveryone = () =>
+    updateBill((b) =>
+      b.everyone
+        ? { ...b, everyone: false, items: b.items.map(({ except, ...it }) => it) }
+        : { ...b, everyone: true, items: b.items.map((it) => ({ ...it, sharedBy: b.people.map((p) => p.id), except: [] })) },
+    );
 
   const pickPhoto = (kind) => {
     lastPicker.current = kind;
@@ -210,7 +222,7 @@ export default function App() {
       // Blank rows left over from manual entry would only get in the way.
       items: [
         ...b.items.filter((it) => !isBlank(it)),
-        ...r.items.map((it) => ({ id: uid(), name: it.name, price: fix(it.price), qty: it.qty, sharedBy: [] })),
+        ...r.items.map((it) => ({ id: uid(), name: it.name, price: fix(it.price), qty: it.qty, ...newShare(b) })),
       ],
       taxRate: r.pct != null ? String(r.pct) : b.taxRate,
       ...(b.mode === 'equal' ? { equalAmount: fix(r.subtotal ?? sub), equalAuto: true } : {}),
@@ -704,6 +716,16 @@ export default function App() {
                 <span className="hint">tap who had it</span>
               )}
             </div>
+            {bill.people.length > 1 && (
+              <div className="everyone-row">
+                <button className={bill.everyone ? 'owner all on' : 'owner all'} aria-pressed={!!bill.everyone} onClick={toggleEveryone}>
+                  All except
+                </button>
+                <span className="hint">
+                  {bill.everyone ? 'Everyone had every item. Untick who didn\u2019t have one.' : 'Tick everyone on every item, then untick the few who didn\u2019t.'}
+                </span>
+              </div>
+            )}
             <div className="btn-row scan-btns">
               <button className={`btn md ${bill.items.length ? 'secondary' : 'primary'}`} onClick={() => pickPhoto('camera')}>
                 <Camera size={18} aria-hidden /> Scan receipt
@@ -721,7 +743,7 @@ export default function App() {
               {bill.items.map((it) => {
                 const line = toCents(it.price) * (it.qty || 1);
                 const unassigned = it.sharedBy.length === 0 && line > 0;
-                const allOn = !it.except && bill.people.length > 0 && bill.people.every((p) => it.sharedBy.includes(p.id));
+                const allOn = bill.people.length > 0 && bill.people.every((p) => it.sharedBy.includes(p.id));
                 return (
                   <li key={it.id} className={unassigned ? 'item warn' : 'item'} id={`row-${it.id}`}>
                     <div className="item-main">
@@ -766,11 +788,6 @@ export default function App() {
                       <button className={allOn ? 'owner all on' : 'owner all'} aria-pressed={allOn} onClick={() => toggleAll(it)}>
                         All
                       </button>
-                      {bill.people.length > 1 && (
-                        <button className={it.except ? 'owner all on' : 'owner all'} aria-pressed={!!it.except} onClick={() => toggleExcept(it)}>
-                          All except
-                        </button>
-                      )}
                       {bill.people.map((p, i) => {
                         const on = it.sharedBy.includes(p.id);
                         return (
@@ -791,7 +808,6 @@ export default function App() {
                         );
                       })}
                     </div>
-                    {it.except && it.except.length === 0 && bill.people.length > 1 && <p className="hint left">Tap who didn&rsquo;t have it</p>}
                     {unassigned && <p className="warn-text">Tap who had this item</p>}
                   </li>
                 );

@@ -1506,6 +1506,21 @@ html:has(dialog[open]) body {
 .owner.all {
   padding-left: var(--s-4);
 }
+/* bill-wide "All except" */
+.everyone-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.everyone-row .owner {
+  flex: none;
+}
+.everyone-row .hint {
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+}
 /* left out of an "All except" item */
 .owner.out {
   color: var(--ink-3);
