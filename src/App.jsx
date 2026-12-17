@@ -21,6 +21,15 @@ export const noteColor = (i) => `var(--note-${NOTE_COLORS[i % NOTE_COLORS.length
 export const displayName = (p, i) => p.name.trim() || `Person ${i + 1}`;
 const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1');
 
+/** Add someone to a bill; items set to "All except" take them in too. */
+function withPerson(b, person) {
+  return {
+    ...b,
+    people: [...b.people, person],
+    items: b.items.map((it) => (it.except ? { ...it, sharedBy: [...it.sharedBy, person.id] } : it)),
+  };
+}
+
 export default function App() {
   const { bills, current: bill, updateBill, createBill, openBill, deleteBill, putBill, patchBill, deleteWhere } = useBills();
   const [path, navigate] = useRoute();
@@ -66,13 +75,17 @@ export default function App() {
   const addPerson = () => {
     const id = uid();
     focusRef.current = `person-${id}`;
-    updateBill((b) => ({ ...b, people: [...b.people, { id, name: '' }] }));
+    updateBill((b) => withPerson(b, { id, name: '' }));
   };
   const removePerson = (id) =>
     updateBill((b) => ({
       ...b,
       people: b.people.filter((p) => p.id !== id),
-      items: b.items.map((it) => ({ ...it, sharedBy: it.sharedBy.filter((x) => x !== id) })),
+      items: b.items.map((it) => ({
+        ...it,
+        sharedBy: it.sharedBy.filter((x) => x !== id),
+        ...(it.except ? { except: it.except.filter((x) => x !== id) } : {}),
+      })),
     }));
   const setItem = (id, patch) => updateBill((b) => ({ ...b, items: b.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
   const addItem = () => {
@@ -153,14 +166,18 @@ export default function App() {
     });
   };
   const removeItem = (id) => updateBill((b) => ({ ...b, items: b.items.filter((it) => it.id !== id) }));
-  const toggleOwner = (item, pid) =>
-    setItem(item.id, {
-      sharedBy: item.sharedBy.includes(pid) ? item.sharedBy.filter((x) => x !== pid) : [...item.sharedBy, pid],
-    });
-  const toggleAll = (item) => {
-    const all = bill.people.every((p) => item.sharedBy.includes(p.id));
-    setItem(item.id, { sharedBy: all ? [] : bill.people.map((p) => p.id) });
+  // In "All except" mode the item keeps the list of who's left out, so people added later count in.
+  const toggleOwner = (item, pid) => {
+    const had = item.sharedBy.includes(pid);
+    const sharedBy = had ? item.sharedBy.filter((x) => x !== pid) : [...item.sharedBy, pid];
+    setItem(item.id, item.except ? { sharedBy, except: bill.people.map((p) => p.id).filter((id) => !sharedBy.includes(id)) } : { sharedBy });
   };
+  const toggleAll = (item) => {
+    const all = !item.except && bill.people.every((p) => item.sharedBy.includes(p.id));
+    setItem(item.id, { sharedBy: all ? [] : bill.people.map((p) => p.id), except: undefined });
+  };
+  const toggleExcept = (item) =>
+    setItem(item.id, item.except ? { except: undefined } : { except: [], sharedBy: bill.people.map((p) => p.id) });
 
   const pickPhoto = (kind) => {
     lastPicker.current = kind;
@@ -622,7 +639,7 @@ export default function App() {
               // A member's bill can only include people already in the group.
               groupOthers.map((m) => (
                 <li key={m.id}>
-                  <button className="chip add" onClick={() => updateBill((b) => ({ ...b, people: [...b.people, { id: m.id, name: m.name }] }))}>
+                  <button className="chip add" onClick={() => updateBill((b) => withPerson(b, { id: m.id, name: m.name }))}>
                     <Plus size={18} /> {m.name}
                   </button>
                 </li>
@@ -704,7 +721,7 @@ export default function App() {
               {bill.items.map((it) => {
                 const line = toCents(it.price) * (it.qty || 1);
                 const unassigned = it.sharedBy.length === 0 && line > 0;
-                const allOn = bill.people.length > 0 && bill.people.every((p) => it.sharedBy.includes(p.id));
+                const allOn = !it.except && bill.people.length > 0 && bill.people.every((p) => it.sharedBy.includes(p.id));
                 return (
                   <li key={it.id} className={unassigned ? 'item warn' : 'item'} id={`row-${it.id}`}>
                     <div className="item-main">
@@ -749,12 +766,17 @@ export default function App() {
                       <button className={allOn ? 'owner all on' : 'owner all'} aria-pressed={allOn} onClick={() => toggleAll(it)}>
                         All
                       </button>
+                      {bill.people.length > 1 && (
+                        <button className={it.except ? 'owner all on' : 'owner all'} aria-pressed={!!it.except} onClick={() => toggleExcept(it)}>
+                          All except
+                        </button>
+                      )}
                       {bill.people.map((p, i) => {
                         const on = it.sharedBy.includes(p.id);
                         return (
                           <button
                             key={p.id}
-                            className={on ? 'owner on' : 'owner'}
+                            className={on ? 'owner on' : it.except ? 'owner out' : 'owner'}
                             style={{ '--c': noteColor(i) }}
                             aria-pressed={on}
                             onClick={() => toggleOwner(it, p.id)}
@@ -769,6 +791,7 @@ export default function App() {
                         );
                       })}
                     </div>
+                    {it.except && it.except.length === 0 && bill.people.length > 1 && <p className="hint left">Tap who didn&rsquo;t have it</p>}
                     {unassigned && <p className="warn-text">Tap who had this item</p>}
                   </li>
                 );

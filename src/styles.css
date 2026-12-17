@@ -1506,6 +1506,15 @@ html:has(dialog[open]) body {
 .owner.all {
   padding-left: var(--s-4);
 }
+/* left out of an "All except" item */
+.owner.out {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.owner.out .dot {
+  opacity: 0.4;
+}
 /* on select, the person dot blurs out as the check blurs in */
 .owner .dot.swap-out {
   width: 10px;
