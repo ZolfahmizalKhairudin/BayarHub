@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp } from 'lucide-react';
 import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js';
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
-import { useRates } from './lib/rates.js';
-import { useBills, uid } from './lib/store.js';
+import { fetchRates, useRates } from './lib/rates.js';
+import { newBill, useBills, uid } from './lib/store.js';
+import { api, groupEntry, memberList, myGroups, rememberGroup } from './lib/groups.js';
+import { groupCodeIn, useRoute } from './lib/route.js';
+import { GroupView } from './GroupView.jsx';
 import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
 import { ScanSheet } from './ScanSheet.jsx';
@@ -18,7 +21,9 @@ export const displayName = (p, i) => p.name.trim() || `Person ${i + 1}`;
 const cleanMoney = (v) => v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1');
 
 export default function App() {
-  const { bills, current: bill, updateBill, createBill, openBill, deleteBill } = useBills();
+  const { bills, current: bill, updateBill, createBill, openBill, deleteBill, putBill, patchBill } = useBills();
+  const [path, navigate] = useRoute();
+  const groupCode = groupCodeIn(path);
   const split = useMemo(() => computeSplit(bill), [bill]);
   const st = useMemo(() => settlement(bill, split), [bill, split]);
   // Only people with something to pay get a card (the payer always does).
@@ -289,6 +294,143 @@ export default function App() {
 
   const canShare = split.total > 0 && bill.people.length > 0;
 
+  // ---------- groups ----------
+  // A group bill is edited here like any other and saved to the group as you type
+  // (only the leader's phone holds bills with a groupCode).
+  const gEntry = bill.groupCode ? groupEntry(bill.groupCode) : null;
+  const gSent = useRef('');
+  const gFailed = useRef(false);
+  useEffect(() => {
+    if (!gEntry?.token || !gEntry.currency) return;
+    if (!(split.total > 0) && !bill.groupSynced) return; // don't fill the group with empty bills
+    const needRate = bill.currency !== gEntry.currency;
+    const t = setTimeout(async () => {
+      try {
+        // Each bill keeps the rate of the day it was made, so balances don't drift.
+        if (needRate && bill.groupRateFor !== bill.currency) {
+          const data = await fetchRates(bill.currency);
+          const r = data.rates?.[gEntry.currency];
+          if (r) patchBill(bill.id, { groupRate: r, groupRateFor: bill.currency });
+          return; // the patch runs this again
+        }
+        const { groupSynced: _s, updatedAt: _u, swap: _w, ...rest } = bill;
+        const send = { ...rest, groupRate: needRate ? bill.groupRate : null };
+        const sig = JSON.stringify(send);
+        if (sig === gSent.current) return;
+        await api.putBill(bill.groupCode, gEntry.token, send);
+        gSent.current = sig;
+        gFailed.current = false;
+        if (!bill.groupSynced) patchBill(bill.id, { groupSynced: true });
+      } catch (e) {
+        if (!gFailed.current) setToast(e.message ? `Couldn't save to the group: ${e.message}` : "Couldn't save to the group. Check your connection.");
+        gFailed.current = true;
+      }
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bill, gEntry?.token, gEntry?.currency]);
+
+  const startGroup = async ({ name, currency: gc, withBill, me }) => {
+    const people = bill.people.map((p, i) => ({ id: p.id, name: i === 0 ? me : displayName(p, i) }));
+    let send = null;
+    let rateFields = {};
+    if (withBill) {
+      if (bill.currency !== gc) {
+        const data = await fetchRates(bill.currency);
+        const r = data.rates?.[gc];
+        if (!r) throw new Error(`No exchange rate from ${bill.currency} to ${gc}`);
+        rateFields = { groupRate: r, groupRateFor: bill.currency };
+      }
+      send = { ...bill, people, ...rateFields };
+    }
+    const { code, token } = await api.create({ name, currency: gc, members: people, bill: send });
+    rememberGroup({ code, name, currency: gc, token, me: bill.people[0]?.id });
+    if (withBill)
+      patchBill(bill.id, {
+        people: bill.people.map((p, i) => (i === 0 ? { ...p, name: me } : p)),
+        groupCode: code,
+        groupSynced: true,
+        ...rateFields,
+      });
+    setHistoryOpen(false);
+    navigate(`/g/${code}`);
+  };
+
+  const addGroupBill = (group) => {
+    const b = newBill(memberList(group).map((m) => ({ id: m.id, name: m.name })));
+    Object.assign(b, { currency: group.currency, groupCode: group.code ?? groupCode });
+    if (!b.people.length) b.people = newBill().people;
+    putBill(b);
+    navigate('/');
+  };
+
+  const editGroupBill = (gb, group) => {
+    const local = bills.find((b) => b.id === gb.id);
+    // A copy here is newer than the group's unless it never got sent.
+    putBill(local ? { ...local, groupCode: group.code ?? groupCode } : { ...gb, convertTo: '', groupCode: group.code ?? groupCode, groupSynced: true, groupRateFor: gb.groupRate ? gb.currency : undefined });
+    navigate('/');
+  };
+
+  const removeBill = (id) => {
+    const b = bills.find((x) => x.id === id);
+    const e = b?.groupCode ? groupEntry(b.groupCode) : null;
+    if (e?.token && b.groupSynced) api.removeBill(b.groupCode, e.token, id).catch(() => setToast("Couldn't remove it from the group."));
+    deleteBill(id);
+  };
+
+  const toastEl = toast && (
+    <div className="toast" role="status" key={toast.id}>
+      <span>{toast.text}</span>
+      {toast.action && (
+        <button
+          onClick={() => {
+            toast.action.run();
+            setToastState(null);
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+    </div>
+  );
+
+  const historyEl = (
+    <HistorySheet
+      open={historyOpen}
+      onClose={() => setHistoryOpen(false)}
+      bills={bills}
+      currentId={groupCode ? null : bill.id}
+      current={bill}
+      currentTotal={split.total}
+      groups={historyOpen ? myGroups() : []}
+      onOpen={(id) => {
+        openBill(id);
+        setHistoryOpen(false);
+        navigate('/');
+      }}
+      onNew={() => {
+        createBill();
+        setHistoryOpen(false);
+        navigate('/');
+      }}
+      onDelete={removeBill}
+      onOpenGroup={(code) => {
+        setHistoryOpen(false);
+        navigate(`/g/${code}`);
+      }}
+      onStartGroup={startGroup}
+    />
+  );
+
+  if (groupCode)
+    return (
+      <>
+        <GroupView key={groupCode} code={groupCode} navigate={navigate} onAddBill={addGroupBill} onEditBill={editGroupBill} setToast={setToast} />
+        {toastEl}
+        {historyEl}
+      </>
+    );
+
   return (
     <div className="app">
       <header className="shell">
@@ -342,6 +484,18 @@ export default function App() {
       </header>
 
       <main className="content">
+        {bill.groupCode && (
+          <div className="group-banner">
+            <Users size={18} aria-hidden />
+            <span>
+              Part of <strong>{gEntry?.name ?? 'a group'}</strong>
+              {!bill.paidBy && split.total > 0 ? '. Pick who paid so it counts.' : ''}
+            </span>
+            <button className="btn secondary md" onClick={() => navigate(`/g/${bill.groupCode}`)}>
+              Back to group
+            </button>
+          </div>
+        )}
         <div className="segmented" role="group" aria-label="Split method">
           {[
             ['items', 'By item'],
@@ -624,7 +778,7 @@ export default function App() {
                 code={cur}
                 conv={conv && formatMoney(conv.people[i], convertTo)}
                 settle={settleLine(bill, split, i, fmt, st)}
-                owes={st.people[i].role === 'owes'}
+                owes={st.people[i].role === 'owes' && !bill.groupCode}
                 settled={st.people[i].settled}
                 onSettled={() =>
                   set({
@@ -657,21 +811,7 @@ export default function App() {
         </button>
       </footer>
 
-      {toast && (
-        <div className="toast" role="status" key={toast.id}>
-          <span>{toast.text}</span>
-          {toast.action && (
-            <button
-              onClick={() => {
-                toast.action.run();
-                setToastState(null);
-              }}
-            >
-              {toast.action.label}
-            </button>
-          )}
-        </div>
-      )}
+      {toastEl}
 
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
       <input ref={uploadRef} type="file" accept="image/*" hidden onChange={onPhoto} />
@@ -686,23 +826,7 @@ export default function App() {
         }}
       />
 
-      <HistorySheet
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        bills={bills}
-        currentId={bill.id}
-        onOpen={(id) => {
-          openBill(id);
-          setHistoryOpen(false);
-          window.scrollTo({ top: 0 });
-        }}
-        onNew={() => {
-          createBill();
-          setHistoryOpen(false);
-          window.scrollTo({ top: 0 });
-        }}
-        onDelete={deleteBill}
-      />
+      {historyEl}
     </div>
   );
 }
@@ -768,7 +892,7 @@ function Note({ person, index, share, mode, rate, fmt, code, conv, settle, owes,
 }
 
 /** Figures that re-enter in place when they change (tabular, no layout shift). */
-function Amount({ cents, code, className }) {
+export function Amount({ cents, code, className }) {
   const text = formatMoney(cents, code, { symbol: false });
   const len = text.length;
   return (

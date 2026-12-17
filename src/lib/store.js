@@ -68,6 +68,17 @@ export function useBills() {
 
   const openBill = (id) => setState((s) => ({ ...s, currentId: id }));
 
+  /** Put a bill on this phone (replacing one with the same id) and open it. */
+  const putBill = (bill) =>
+    setState((s) => {
+      const rest = s.bills.filter((b) => b.id !== bill.id);
+      return { bills: [{ ...bill }, ...rest], currentId: bill.id };
+    });
+
+  /** Change any saved bill, not only the open one. */
+  const patchBill = (id, patch) =>
+    setState((s) => ({ ...s, bills: s.bills.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+
   const deleteBill = (id) =>
     setState((s) => {
       const bills = s.bills.filter((b) => b.id !== id);
@@ -78,5 +89,5 @@ export function useBills() {
       return { bills, currentId: s.currentId === id ? bills[0].id : s.currentId };
     });
 
-  return { bills: state.bills, current, updateBill, createBill, openBill, deleteBill };
+  return { bills: state.bills, current, updateBill, createBill, openBill, deleteBill, putBill, patchBill };
 }

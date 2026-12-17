@@ -1,0 +1,502 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Undo2, Users, X } from 'lucide-react';
+import { formatMoney } from './lib/split.js';
+import { currency } from './lib/currencies.js';
+import { api, forgetGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
+import { uid } from './lib/store.js';
+import { Amount, noteColor } from './App.jsx';
+import { InviteSheet } from './InviteSheet.jsx';
+
+const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short' });
+
+export function GroupView({ code, navigate, onAddBill, onEditBill, setToast }) {
+  const [group, setGroup] = useState(null);
+  const [error, setError] = useState('');
+  const [entry, setEntry] = useState(() => groupEntry(code));
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [open, setOpen] = useState(null); // expanded bill id
+  const [joinName, setJoinName] = useState('');
+  const [picking, setPicking] = useState(false);
+  const loaded = useRef(false);
+
+  const token = entry?.token;
+  const leader = !!token;
+
+  const load = useCallback(async () => {
+    try {
+      const { group } = await api.get(code);
+      loaded.current = true;
+      setGroup(group);
+      setError('');
+      setEntry(rememberGroup({ code, name: group.name, currency: group.currency }));
+    } catch (e) {
+      if (!loaded.current) setError(e.status === 404 ? 'gone' : e.message || 'Could not load the group');
+    }
+  }, [code]);
+
+  // Live: a broadcast from the server after each change, plus a slow poll as a backstop.
+  useEffect(() => {
+    loaded.current = false;
+    load();
+    let unsub;
+    let stopped = false;
+    import('./lib/realtime.js')
+      .then(({ subscribe }) => {
+        if (!stopped) unsub = subscribe(code, load);
+      })
+      .catch(() => {});
+    const visible = () => document.visibilityState === 'visible' && load();
+    const t = setInterval(visible, 30000);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      stopped = true;
+      unsub?.();
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [code, load]);
+
+  const bal = useMemo(() => (group ? groupBalances(group) : null), [group]);
+
+  if (!group) {
+    return (
+      <div className="app">
+        <header className="shell group-shell">
+          <div className="shell-top">
+            <button className="icon-btn on-shell back" onClick={() => navigate('/')} aria-label="My bills">
+              <ArrowLeft size={20} />
+            </button>
+            <Logo />
+            <span className="icon-btn" aria-hidden />
+          </div>
+          <h1 className="group-name">{entry?.name ?? (error ? 'Group' : 'Loading…')}</h1>
+        </header>
+        <main className="content">
+          {error ? (
+            <div className="results-empty">
+              <p>{error === 'gone' ? 'This group doesn’t exist any more, or the link is wrong.' : error}</p>
+              <div className="btn-row one">
+                {error !== 'gone' && (
+                  <button className="btn secondary md" onClick={load}>
+                    Try again
+                  </button>
+                )}
+                {error === 'gone' && entry && (
+                  <button
+                    className="btn secondary md"
+                    onClick={() => {
+                      forgetGroup(code);
+                      navigate('/');
+                    }}
+                  >
+                    Remove from this phone
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="results-empty">Loading the group…</p>
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  const cur = group.currency;
+  const fmt = (c) => formatMoney(c, cur);
+  const members = memberList(group);
+  const colorOf = (id) => noteColor(Math.max(0, members.findIndex((m) => m.id === id)));
+  const billNames = {};
+  for (const b of Object.values(group.bills)) for (const p of b.people) if (p.name.trim()) billNames[p.id] = p.name.trim();
+  const nameOf = (id) => group.members[id]?.name?.trim() || billNames[id] || 'Someone';
+  const me = entry?.me && group.members[entry.me] ? entry.me : null;
+  const myNet = me ? bal.net[me] ?? 0 : 0;
+  const step = 10 ** (2 - currency(cur).decimals);
+  const settledUp = Math.abs(myNet) < step / 2;
+  const spent = bal.bills.reduce((s, b) => s + b.total, 0);
+  const transfers = [...bal.transfers].sort((a, b) => (b.from === me || b.to === me) - (a.from === me || a.to === me));
+  const used = new Set([...bal.bills.flatMap((b) => b.shares.map((s) => s.id)), ...bal.notCounted.flatMap((n) => n.bill.people.map((p) => p.id)), ...group.payments.flatMap((p) => [p.from, p.to])]);
+  const allBills = [...bal.bills.map((b) => ({ ...b, counted: true })), ...bal.notCounted.map((n) => ({ ...n, counted: false }))].sort(
+    (a, b) => b.bill.createdAt - a.bill.createdAt,
+  );
+
+  const run = async (key, fn, done) => {
+    setBusy(key);
+    try {
+      const out = await fn();
+      await load();
+      if (done) done(out);
+    } catch (e) {
+      setToast(e.message || 'Something went wrong. Try again.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const pay = (t) =>
+    run(`pay-${t.from}-${t.to}`, () => api.pay(code, t.from, t.to, t.amount), ({ id }) =>
+      setToast(`${t.from === me ? 'You' : nameOf(t.from)} paid ${t.to === me ? 'you' : nameOf(t.to)} ${fmt(t.amount)}.`, {
+        label: 'Undo',
+        run: () => run(`unpay-${id}`, () => api.unpay(code, id)),
+      }),
+    );
+
+  const pickMe = (id) => {
+    setEntry(rememberGroup({ code, me: id }));
+    setPicking(false);
+  };
+  const join = (e) => {
+    e.preventDefault();
+    const name = joinName.trim();
+    if (!name) return;
+    const id = uid();
+    run('join', () => api.join(code, id, name), () => {
+      pickMe(id);
+      setJoinName('');
+    });
+  };
+
+  const showPicker = !me || picking;
+
+  return (
+    <div className="app">
+      <header className="shell group-shell">
+        <div className="shell-top">
+          <button className="icon-btn on-shell back" onClick={() => navigate('/')} aria-label="My bills">
+            <ArrowLeft size={20} />
+          </button>
+          <Logo />
+          <button className="icon-btn on-shell" onClick={() => setInviteOpen(true)} aria-label="Invite people">
+            <QrCode size={20} />
+          </button>
+        </div>
+        <h1 className="group-name">
+          {group.name}
+          {group.closed && <span className="group-closed">Closed</span>}
+        </h1>
+        <div className="grand">
+          {me ? (
+            <>
+              <span className="grand-label">{settledUp ? 'You’re all square' : myNet < 0 ? 'You owe' : 'You’re owed'}</span>
+              <Amount cents={Math.abs(myNet)} code={cur} className="grand-total" />
+            </>
+          ) : (
+            <span className="grand-label">Pick your name below to see what you owe</span>
+          )}
+          <span className="grand-meta">
+            {allBills.length} bill{allBills.length === 1 ? '' : 's'} · {fmt(spent)} spent
+            {me && (
+              <>
+                {' · '}
+                <button className="shell-link" onClick={() => setPicking((p) => !p)}>
+                  You’re {nameOf(me)}
+                </button>
+              </>
+            )}
+          </span>
+        </div>
+      </header>
+
+      <main className="content">
+        {showPicker && (
+          <section className="panel join" aria-labelledby="join-h">
+            <div className="panel-head">
+              <h2 id="join-h">Who are you?</h2>
+              {me && (
+                <button className="icon-btn" onClick={() => setPicking(false)} aria-label="Cancel">
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            {members.length > 0 && (
+              <div className="owners" role="group" aria-labelledby="join-h">
+                {members.map((m) => (
+                  <button key={m.id} className={m.id === me ? 'owner on' : 'owner'} style={{ '--c': colorOf(m.id) }} aria-pressed={m.id === me} onClick={() => pickMe(m.id)}>
+                    <span className="dot swap-out" aria-hidden />
+                    <span className="swap-ico" aria-hidden>
+                      <Check size={14} />
+                    </span>
+                    {nameOf(m.id)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!group.closed && (
+              <form className="join-form" onSubmit={join}>
+                <label className="join-label" htmlFor="join-name">
+                  {members.length ? 'Not on the list? Add yourself' : 'Your name'}
+                </label>
+                <div className="join-row">
+                  <input id="join-name" className="text-field" value={joinName} onChange={(e) => setJoinName(e.target.value)} placeholder="Your name" maxLength={40} autoComplete="given-name" />
+                  <button className="btn primary md" disabled={!joinName.trim() || busy === 'join'}>
+                    Join
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
+
+        {bal.notCounted.length > 0 && (
+          <div className="alert static">
+            <AlertTriangle size={18} aria-hidden />
+            <span>
+              {bal.notCounted.length} bill{bal.notCounted.length > 1 ? 's don’t' : ' doesn’t'} count yet:{' '}
+              {bal.notCounted.some((n) => n.reason === 'no-payer') ? 'nobody is set as the one who paid.' : 'its exchange rate is missing.'}
+              {leader ? ' Edit it below to fix.' : ' The leader needs to fix it.'}
+            </span>
+          </div>
+        )}
+
+        <section className="panel" aria-labelledby="settle-h">
+          <div className="panel-head">
+            <h2 id="settle-h">Settle up</h2>
+            <span className="hint">fewest payments</span>
+          </div>
+          {transfers.length ? (
+            <ul className="xfers">
+              {transfers.map((t) => {
+                const key = `pay-${t.from}-${t.to}`;
+                const mine = t.from === me || t.to === me;
+                return (
+                  <li key={key} className={mine ? 'xfer mine' : 'xfer'}>
+                    <span className="xfer-who">
+                      <Who id={t.from} me={me} name={nameOf(t.from)} color={colorOf(t.from)} />
+                      <ArrowRight size={16} className="xfer-arrow" aria-label="pays" />
+                      <Who id={t.to} me={me} name={nameOf(t.to)} color={colorOf(t.to)} />
+                    </span>
+                    <span className="xfer-amt">{fmt(t.amount)}</span>
+                    {(t.from === me || t.to === me || leader) && (
+                      <button className="owner settle-tick" disabled={busy === key} onClick={() => pay(t)}>
+                        <span className="swap-ico" aria-hidden>
+                          <Check size={14} />
+                        </span>
+                        {t.from === me ? 'I’ve paid' : t.to === me ? 'Got it' : 'Mark paid'}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="results-empty">{bal.bills.length ? 'Everyone is settled up.' : leader ? 'No bills yet. Add one to start.' : 'No bills yet. The leader adds them here.'}</p>
+          )}
+        </section>
+
+        <section className="panel" aria-labelledby="gbills-h">
+          <div className="panel-head">
+            <h2 id="gbills-h">
+              Bills {allBills.length > 0 && <span className="count">{allBills.length}</span>}
+            </h2>
+            {cur && <span className="hint">in {cur}</span>}
+          </div>
+          {allBills.length === 0 && <p className="hint left">Bills the leader adds show up here, with each person&rsquo;s share.</p>}
+          <ul className="gbills">
+            {allBills.map((x) => {
+              const b = x.bill;
+              const isOpen = open === b.id;
+              const myShare = x.counted && me ? x.shares.find((s) => s.id === me)?.amount ?? 0 : null;
+              return (
+                <li key={b.id} className={x.counted ? 'gbill' : 'gbill warn'}>
+                  <button className="gbill-face" onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen}>
+                    <span className="bill-title">{b.name.trim() || 'Untitled bill'}</span>
+                    <span className="bill-sub">
+                      {dateFmt.format(b.createdAt)} · {x.counted ? `${nameOf(x.payer)} paid` : x.reason === 'no-payer' ? 'Who paid? Not set' : 'No exchange rate'}
+                      {myShare != null && myShare > 0 ? ` · your share ${fmt(myShare)}` : ''}
+                    </span>
+                    <span className="bill-total">
+                      {x.counted ? fmt(x.total) : formatMoney(x.total, b.currency)}
+                      <ChevronDown size={16} className={isOpen ? 'chev up' : 'chev'} aria-hidden />
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="gbill-more">
+                      {x.counted ? (
+                        <ul className="note-lines">
+                          {x.shares
+                            .filter((s) => s.amount > 0)
+                            .map((s) => (
+                              <li key={s.id} className={s.id === me ? 'me' : ''}>
+                                <span>
+                                  <span className="dot" style={{ '--c': colorOf(s.id) }} aria-hidden /> {nameOf(s.id)}
+                                  {s.id === x.payer && <em> paid</em>}
+                                </span>
+                                <span>{fmt(s.amount)}</span>
+                              </li>
+                            ))}
+                          {b.currency !== cur && (
+                            <li className="tax-line">
+                              <span>
+                                {formatMoney(x.original, b.currency)} at 1 {b.currency} = {x.rate.toPrecision(4)} {cur}
+                              </span>
+                              <span />
+                            </li>
+                          )}
+                        </ul>
+                      ) : (
+                        <p className="hint left">{x.reason === 'no-payer' ? 'This bill counts once the leader picks who paid it.' : 'The exchange rate for this bill is missing.'}</p>
+                      )}
+                      {leader && (
+                        <div className="gbill-actions">
+                          <button className="btn secondary md" onClick={() => onEditBill(b, group)}>
+                            <Pencil size={17} aria-hidden /> Edit bill
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {group.payments.length > 0 && (
+          <section className="panel" aria-labelledby="paid-h">
+            <div className="panel-head">
+              <h2 id="paid-h">Paid back</h2>
+              <span className="count">{group.payments.length}</span>
+            </div>
+            <ul className="payments">
+              {[...group.payments].reverse().map((p) => (
+                <li key={p.id}>
+                  <span className="pay-what">
+                    <span>
+                      <strong>{p.from === me ? 'You' : nameOf(p.from)}</strong> paid <strong>{p.to === me ? 'you' : nameOf(p.to)}</strong>
+                    </span>
+                    <span className="bill-sub">{dateFmt.format(new Date(p.at))}</span>
+                  </span>
+                  <span className="pay-amt">{fmt(p.amount)}</span>
+                  {(leader || p.from === me || p.to === me) && (
+                    <button
+                      className="icon-btn"
+                      disabled={busy === `unpay-${p.id}`}
+                      onClick={() => confirm(`Undo "${nameOf(p.from)} paid ${nameOf(p.to)} ${fmt(p.amount)}"?`) && run(`unpay-${p.id}`, () => api.unpay(code, p.id))}
+                      aria-label="Undo this payment"
+                    >
+                      <Undo2 size={18} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="panel" aria-labelledby="gpeople-h">
+          <div className="panel-head">
+            <h2 id="gpeople-h">
+              <Users size={18} aria-hidden /> People <span className="count">{members.length}</span>
+            </h2>
+          </div>
+          <ul className="people">
+            {members.map((m) => (
+              <li key={m.id} className="chip static" style={{ '--c': colorOf(m.id) }}>
+                <span className="dot" aria-hidden />
+                <span className="chip-name">
+                  {nameOf(m.id)}
+                  {m.id === me && <em> (you)</em>}
+                </span>
+                {leader && !used.has(m.id) && m.id !== me && (
+                  <button
+                    className="chip-x"
+                    disabled={busy === `rm-${m.id}`}
+                    onClick={() => confirm(`Remove ${nameOf(m.id)} from the group?`) && run(`rm-${m.id}`, () => api.update(code, token, { removeMember: m.id }))}
+                    aria-label={`Remove ${nameOf(m.id)}`}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <GroupSettings group={group} leader={leader} token={token} code={code} busy={busy} run={run} navigate={navigate} />
+      </main>
+
+      <footer className="bar">
+        <button className={leader && !group.closed ? 'btn secondary' : 'btn primary grow'} onClick={() => setInviteOpen(true)}>
+          <QrCode size={18} /> Invite
+        </button>
+        {leader && !group.closed && (
+          <button className="btn primary grow" onClick={() => onAddBill(group)}>
+            <Plus size={18} /> Add bill
+          </button>
+        )}
+      </footer>
+
+      <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} url={groupUrl(code)} name={group.name} />
+    </div>
+  );
+}
+
+function GroupSettings({ group, leader, token, code, busy, run, navigate }) {
+  const [name, setName] = useState(group.name);
+  useEffect(() => setName(group.name), [group.name]);
+  return (
+    <section className="panel" aria-labelledby="gset-h">
+      <div className="panel-head">
+        <h2 id="gset-h">{leader ? 'Group settings' : 'This phone'}</h2>
+        {leader && <span className="hint">only you, the leader</span>}
+      </div>
+      {leader && (
+        <>
+          <form
+            className="join-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim() && name.trim() !== group.name) run('rename', () => api.update(code, token, { name: name.trim() }));
+            }}
+          >
+            <input className="text-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Group name" />
+            <button className="btn secondary md" disabled={!name.trim() || name.trim() === group.name || busy === 'rename'}>
+              Rename
+            </button>
+          </form>
+          <button
+            className="btn secondary md full gap-top"
+            disabled={busy === 'close'}
+            onClick={() =>
+              (group.closed || confirm('Close the group? Nobody new can join and you can’t add bills. You can reopen it later.')) &&
+              run('close', () => api.update(code, token, { closed: !group.closed }))
+            }
+          >
+            {group.closed ? 'Reopen group' : 'Close group'}
+          </button>
+        </>
+      )}
+      <button
+        className="btn ghost md danger full"
+        onClick={() => {
+          if (!confirm(leader ? 'Remove this group from this phone? You will no longer be able to add bills to it.' : 'Remove this group from this phone? You can open the link again to come back.')) return;
+          forgetGroup(code);
+          navigate('/');
+        }}
+      >
+        Remove from this phone
+      </button>
+    </section>
+  );
+}
+
+function Who({ id, me, name, color }) {
+  return (
+    <span className="who" style={{ '--c': color }}>
+      <span className="dot" aria-hidden />
+      {id === me ? 'You' : name}
+    </span>
+  );
+}
+
+function Logo() {
+  return (
+    <span className="logo" role="img" aria-label="BayarHub">
+      <span aria-hidden>Bayar</span>
+      <span className="hub" aria-hidden>
+        hub
+      </span>
+    </span>
+  );
+}
