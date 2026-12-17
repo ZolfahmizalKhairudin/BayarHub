@@ -1,172 +1,247 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T13:17:23.672Z",
+  "generatedAt": "2026-12-17T13:30:38.094Z",
   "title": "Design System: BayarHub",
   "extensions": {
     "colorMeta": {
       "polymer-ground": {
         "role": "neutral",
         "displayName": "Polymer Ground",
-        "canonical": "#e9eeec",
+        "canonical": "#ebebea",
         "tonalRamp": [
-          "#0a0b0b",
-          "#242525",
-          "#404242",
-          "#5f6261",
-          "#808382",
-          "#a2a6a4",
-          "#c6cac8",
-          "#ebf0ee"
+          "#0b0b0b",
+          "#242424",
+          "#40403f",
+          "#5e5e5d",
+          "#7d7d7c",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeee"
         ]
       },
       "polymer-surface": {
         "role": "neutral",
         "displayName": "Polymer Surface",
-        "canonical": "#f8faf9",
+        "canonical": "#fafaf9",
         "tonalRamp": [
           "#0b0b0b",
-          "#252525",
-          "#414242",
-          "#606161",
-          "#818382",
-          "#a4a5a5",
-          "#c8c9c9",
-          "#edefee"
+          "#242424",
+          "#40403f",
+          "#5e5e5d",
+          "#7d7d7c",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeee"
         ]
       },
       "polymer-line": {
         "role": "neutral",
         "displayName": "Polymer Line",
-        "canonical": "#cfd8d5",
+        "canonical": "#d3d3d1",
         "tonalRamp": [
-          "#0a0c0b",
-          "#232625",
-          "#3f4342",
-          "#5e6261",
-          "#7e8482",
-          "#a0a7a4",
-          "#c3cbc8",
-          "#e8f1ee"
+          "#0b0b0b",
+          "#242423",
+          "#40403e",
+          "#5e5e5c",
+          "#7d7d7b",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeee"
         ]
       },
       "segment-track": {
         "role": "neutral",
         "displayName": "Segment Track",
-        "canonical": "#dbe3e0",
+        "canonical": "#dcdcda",
         "tonalRamp": [
-          "#0a0c0b",
-          "#232625",
-          "#404342",
-          "#5e6261",
-          "#7e8482",
-          "#a0a7a4",
-          "#c4cbc8",
-          "#e9f1ee"
+          "#0b0b0b",
+          "#242423",
+          "#40403e",
+          "#5e5e5c",
+          "#7d7d7b",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeee"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#12262b",
+        "canonical": "#111111",
         "tonalRamp": [
-          "#010e12",
-          "#15282d",
-          "#34454a",
-          "#546469",
-          "#778589",
-          "#9ba8ab",
-          "#c1cbce",
-          "#e9f0f2"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
       "ink-muted": {
         "role": "neutral",
         "displayName": "Ink Muted",
-        "canonical": "#44585c",
+        "canonical": "#444444",
         "tonalRamp": [
-          "#050d0f",
-          "#1a282a",
-          "#344549",
-          "#526569",
-          "#758689",
-          "#9aa8ab",
-          "#c1cbcd",
-          "#e9f0f1"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
       "ink-faint": {
         "role": "neutral",
         "displayName": "Ink Faint",
-        "canonical": "#55676b",
+        "canonical": "#5c5c5c",
         "tonalRamp": [
-          "#060d0e",
-          "#1c2628",
-          "#354245",
-          "#516165",
-          "#6f8185",
-          "#92a2a5",
-          "#b9c7ca",
-          "#e5f1f3"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
-      "shell-teal": {
+      "shell-black": {
         "role": "primary",
-        "displayName": "Shell Teal",
-        "canonical": "#0e3b40",
+        "displayName": "Shell Black",
+        "canonical": "#000000",
         "tonalRamp": [
-          "#000f13",
-          "#012b30",
-          "#22494e",
-          "#47686c",
-          "#6c888c",
-          "#92aaad",
-          "#bbcdd0",
-          "#e4f1f3"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
-      "shell-teal-lift": {
+      "action-ink": {
         "role": "primary",
-        "displayName": "Shell Teal Lift",
-        "canonical": "#15525a",
+        "displayName": "Action Ink",
+        "canonical": "#111111",
         "tonalRamp": [
-          "#000f14",
-          "#002b32",
-          "#0f4b52",
-          "#396a71",
-          "#628a90",
-          "#8bacb1",
-          "#b6cfd2",
-          "#e1f2f5"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
       "on-shell": {
         "role": "primary",
         "displayName": "On Shell",
-        "canonical": "#e8f3f1",
+        "canonical": "#ffffff",
         "tonalRamp": [
-          "#0a0c0b",
-          "#232625",
-          "#3f4342",
-          "#5d6362",
-          "#7d8483",
-          "#9fa7a6",
-          "#c2cbca",
-          "#e6f1ef"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
       "on-shell-muted": {
         "role": "primary",
         "displayName": "On Shell Muted",
-        "canonical": "#a9c8c5",
+        "canonical": "#b4b4b4",
         "tonalRamp": [
-          "#070d0c",
-          "#1d2726",
-          "#374544",
-          "#536664",
-          "#718886",
-          "#90aca9",
-          "#b2d0cd",
-          "#daf5f2"
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "hub-orange": {
+        "role": "primary",
+        "displayName": "Hub Orange",
+        "canonical": "#f7971d",
+        "tonalRamp": [
+          "#170700",
+          "#3f1700",
+          "#712400",
+          "#994000",
+          "#bd6200",
+          "#e38400",
+          "#f1b77f",
+          "#ffe9d3"
+        ]
+      },
+      "hub-orange-bright": {
+        "role": "primary",
+        "displayName": "Hub Orange Bright",
+        "canonical": "#ffa83d",
+        "tonalRamp": [
+          "#160700",
+          "#3d1900",
+          "#6d2900",
+          "#944500",
+          "#b86600",
+          "#dd8800",
+          "#edb982",
+          "#ffead4"
+        ]
+      },
+      "on-hub": {
+        "role": "primary",
+        "displayName": "On Hub",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "disabled-grey": {
+        "role": "neutral",
+        "displayName": "Disabled Grey",
+        "canonical": "#d6d6d4",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#40403e",
+          "#5e5e5c",
+          "#7d7d7b",
+          "#9e9e9d",
+          "#c4c4c3",
+          "#eeeeee"
+        ]
+      },
+      "disabled-ink": {
+        "role": "neutral",
+        "displayName": "Disabled Ink",
+        "canonical": "#6b6b6b",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
         ]
       },
       "warn-amber": {
@@ -318,6 +393,10 @@
         "displayName": "Title",
         "purpose": "The results heading; the sheet heading at 20px, width 115%."
       },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The logo lockup in the shell: \"Bayar\" in white, \"hub\" in black on the orange tab."
+      },
       "title-sm": {
         "displayName": "Title Small",
         "purpose": "Section headings, optionally led by an 18px line icon."
@@ -342,7 +421,7 @@
     "shadows": [
       {
         "name": "shell-lip",
-        "value": "0 6px 18px -8px rgb(14 59 64 / 0.5)",
+        "value": "0 6px 18px -8px rgb(0 0 0 / 0.5)",
         "purpose": "Header shell over scrolling content."
       },
       {
@@ -373,7 +452,12 @@
       {
         "name": "toast",
         "value": "0 8px 24px -8px rgb(0 0 0 / 0.4)",
-        "purpose": "Transient toast above the bar."
+        "purpose": "Transient toast above the bar, on an Ink fill."
+      },
+      {
+        "name": "sheet-scrim",
+        "value": "rgb(0 0 0 / 0.5)",
+        "purpose": "Backdrop behind the history sheet."
       }
     ],
     "motion": [
@@ -452,16 +536,83 @@
       "scrollers": "Strip and quick row bleed by -pad, hidden scrollbar, x proximity snap, 6px gap",
       "pinned": "Grand total and mini-note strip; bill name scrolls away",
       "longFigures": ".long 0.78em past 9 chars, .xlong 0.62em past 12"
-    }
+    },
+    "selection": {
+      "value": "color-mix(in oklab, #f7971d 45%, transparent)",
+      "purpose": "Text selection highlight in Hub Orange."
+    },
+    "focus": [
+      {
+        "context": "default",
+        "value": "2.5px solid #111111, offset 2px",
+        "caret": "#111111"
+      },
+      {
+        "context": "inside .shell",
+        "value": "outline-color #f7971d",
+        "caret": "#f7971d (bill name; focus underline 1.5px dashed #f7971d)"
+      }
+    ],
+    "contrast": [
+      {
+        "pair": "#000000 on #f7971d",
+        "ratio": 9.4,
+        "use": "Primary button and selected preset text",
+        "pass": true
+      },
+      {
+        "pair": "#000000 on #ffa83d",
+        "ratio": 10.92,
+        "use": "Primary hover text",
+        "pass": true
+      },
+      {
+        "pair": "#f7971d on #000000",
+        "ratio": 9.4,
+        "use": "Focus ring on the shell",
+        "pass": true
+      },
+      {
+        "pair": "#f7971d vs #ebebea",
+        "ratio": 1.87,
+        "use": "Selected preset/quick chip and primary button against the ground (non-text, WCAG 1.4.11 asks 3:1)",
+        "pass": false,
+        "note": "Button is identified by its label; preset/quick selected state relies on this fill visually, aria-pressed carries it programmatically."
+      },
+      {
+        "pair": "#f7971d vs #fafaf9",
+        "ratio": 2.14,
+        "use": "Orange against Surface",
+        "pass": false
+      },
+      {
+        "pair": "#d3d3d1 vs #ebebea",
+        "ratio": 1.26,
+        "use": "Unselected preset border",
+        "pass": false
+      },
+      {
+        "pair": "#ffffff on #f7971d",
+        "ratio": 2.23,
+        "use": "Forbidden pairing",
+        "pass": false
+      },
+      {
+        "pair": "#6b6b6b on #d6d6d4",
+        "ratio": 3.66,
+        "use": "Disabled primary label (exempt)",
+        "pass": null
+      }
+    ]
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The main bar action (Share). Fills the bar width.",
+      "description": "The main bar action (Share). Hub Orange with black text; fills the bar width.",
       "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/><path d=\"M16 6l-4-4-4 4\"/><path d=\"M12 2v13\"/></svg>Share split</button>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-btn{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;border:0;font-weight:700;font-size:16px;cursor:pointer;transition:transform 120ms var(--ease),background 160ms var(--ease)}.ds-btn:active{transform:scale(0.97)}.ds-btn:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-btn-primary{background:var(--shell);color:var(--on-shell)}.ds-btn-primary:hover{background:var(--shell-2)}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-btn{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;border:0;font-weight:700;font-size:16px;cursor:pointer;transition:transform 120ms var(--ease),background 160ms var(--ease)}.ds-btn:active{transform:scale(0.97)}.ds-btn:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-btn-primary{background:var(--hub);color:var(--on-hub)}.ds-btn-primary:hover{background:var(--hub-hover)}.ds-btn-primary:disabled{background:#d6d6d4;color:#6b6b6b;cursor:default}"
     },
     {
       "name": "Secondary Button",
@@ -469,7 +620,7 @@
       "refersTo": "button-secondary",
       "description": "The bar companion action (Add item).",
       "html": "<button class=\"ds-btn ds-btn-secondary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Item</button>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-btn{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;font-weight:700;font-size:16px;cursor:pointer;transition:transform 120ms var(--ease)}.ds-btn:active{transform:scale(0.97)}.ds-btn:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-btn-secondary{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-btn{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;font-weight:700;font-size:16px;cursor:pointer;transition:transform 120ms var(--ease)}.ds-btn:active{transform:scale(0.97)}.ds-btn:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-btn-secondary{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}"
     },
     {
       "name": "Segmented Control",
@@ -477,7 +628,7 @@
       "refersTo": "segmented-track",
       "description": "Equal / By item split method switch.",
       "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-opt\" role=\"tab\" aria-selected=\"false\">Equal</button><button class=\"ds-seg-opt ds-on\" role=\"tab\" aria-selected=\"true\">By item</button></div>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-seg{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:1fr 1fr;background:#dbe3e0;border-radius:12px;padding:4px;max-width:360px}.ds-seg-opt{font:inherit;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:15px;color:var(--ink-2);cursor:pointer;transition:background 200ms var(--ease),color 200ms var(--ease)}.ds-seg-opt:hover{color:var(--ink)}.ds-seg-opt:active{background:rgb(18 38 43/0.06)}.ds-seg-opt:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgb(18 38 43/0.18)}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-seg{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:1fr 1fr;background:#dcdcda;border-radius:12px;padding:4px;max-width:360px}.ds-seg-opt{font:inherit;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:15px;color:var(--ink-2);cursor:pointer;transition:background 200ms var(--ease),color 200ms var(--ease)}.ds-seg-opt:hover{color:var(--ink)}.ds-seg-opt:active{background:rgb(18 38 43/0.06)}.ds-seg-opt:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgb(18 38 43/0.18)}"
     },
     {
       "name": "Owner Chips",
@@ -485,7 +636,7 @@
       "refersTo": "owner-chip",
       "description": "Who had this item; outlined off, filled in the person note colour when on.",
       "html": "<div class=\"ds-owners\"><button class=\"ds-owner\" style=\"--c:var(--ink)\">All</button><button class=\"ds-owner ds-on\" style=\"--c:var(--note-blue)\">Aisyah</button><button class=\"ds-owner\" style=\"--c:var(--note-green)\">Wei Jie</button><button class=\"ds-owner ds-on\" style=\"--c:var(--note-red)\">Priya</button></div>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-owners{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:8px}.ds-owner{font:inherit;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in oklab,var(--c) 55%,transparent);background:transparent;color:var(--c);font-weight:650;font-size:14px;cursor:pointer;transition:background 160ms var(--ease),transform 120ms var(--ease)}@media (hover:hover){.ds-owner:hover:not(.ds-on){background:color-mix(in oklab,var(--c) 8%,transparent)}}.ds-owner:active{transform:scale(0.96)}.ds-owner:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-owner.ds-on{background:var(--c);border-color:var(--c);color:#fff}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-owners{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:8px}.ds-owner{font:inherit;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid color-mix(in oklab,var(--c) 55%,transparent);background:transparent;color:var(--c);font-weight:650;font-size:14px;cursor:pointer;transition:background 160ms var(--ease),transform 120ms var(--ease)}@media (hover:hover){.ds-owner:hover:not(.ds-on){background:color-mix(in oklab,var(--c) 8%,transparent)}}.ds-owner:active{transform:scale(0.96)}.ds-owner:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-owner.ds-on{background:var(--c);border-color:var(--c);color:#fff}"
     },
     {
       "name": "Person Chips",
@@ -493,7 +644,7 @@
       "refersTo": "person-chip",
       "description": "The people row: filled note-colour chips with an editable name and remove button, plus a dashed add chip.",
       "html": "<ul class=\"ds-people\"><li class=\"ds-chip\" style=\"--c:var(--note-blue)\"><input value=\"Aisyah\" size=\"6\" aria-label=\"Name\"><button class=\"ds-x\" aria-label=\"Remove\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></li><li class=\"ds-chip\" style=\"--c:var(--note-green)\"><input value=\"Wei Jie\" size=\"7\" aria-label=\"Name\"><button class=\"ds-x\" aria-label=\"Remove\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></li><li><button class=\"ds-chip ds-add\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Person</button></li></ul>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-people{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.ds-chip{display:inline-flex;align-items:center;min-height:46px;padding:0 4px 0 16px;border-radius:12px;background:var(--c);color:#fff;box-shadow:0 1px 2px rgb(18 38 43/0.2);transition:box-shadow 160ms var(--ease)}.ds-chip:focus-within{box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--c)}.ds-chip input{font:inherit;border:0;background:transparent;color:#fff;font-size:16px;font-weight:700;padding:0;height:44px;outline:none}.ds-x{width:36px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:rgb(255 255 255/0.85);border-radius:9px;cursor:pointer}.ds-x:active{background:rgb(0 0 0/0.15)}.ds-x:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-add{font:inherit;gap:6px;padding:0 16px;background:transparent;color:var(--shell-2);border:1.5px dashed color-mix(in oklab,var(--shell-2) 55%,transparent);box-shadow:none;font-weight:700;font-size:15px;cursor:pointer}.ds-add:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-people{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.ds-chip{display:inline-flex;align-items:center;min-height:46px;padding:0 4px 0 16px;border-radius:12px;background:var(--c);color:#fff;box-shadow:0 1px 2px rgb(18 38 43/0.2);transition:box-shadow 160ms var(--ease)}.ds-chip:focus-within{box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--c)}.ds-chip input{font:inherit;border:0;background:transparent;color:#fff;font-size:16px;font-weight:700;padding:0;height:44px;outline:none}.ds-x{width:36px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:rgb(255 255 255/0.85);border-radius:9px;cursor:pointer}.ds-x:active{background:rgb(0 0 0/0.15)}.ds-x:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-add{font:inherit;gap:6px;padding:0 16px;background:transparent;color:var(--shell-2);border:1.5px dashed color-mix(in oklab,var(--shell-2) 55%,transparent);box-shadow:none;font-weight:700;font-size:15px;cursor:pointer}.ds-add:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}"
     },
     {
       "name": "Money Field",
@@ -501,7 +652,7 @@
       "refersTo": "money-field",
       "description": "Price and tax inputs: receipt-currency prefix, right-aligned tabular value.",
       "html": "<label class=\"ds-money\"><span>RM</span><input inputmode=\"decimal\" value=\"18.90\" aria-label=\"Price\"></label>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-money{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;height:44px;width:160px;transition:border-color 160ms var(--ease),background 160ms var(--ease)}.ds-money:focus-within{border-color:var(--shell-2);background:#fff}.ds-money span{color:var(--ink-3);font-weight:600;font-size:14px}.ds-money input{font:inherit;border:0;background:transparent;width:100%;font-size:16px;font-weight:600;text-align:right;color:var(--ink);outline:none}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-money{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;height:44px;width:160px;transition:border-color 160ms var(--ease),background 160ms var(--ease)}.ds-money:focus-within{border-color:var(--shell-2);background:#fff}.ds-money span{color:var(--ink-3);font-weight:600;font-size:14px}.ds-money input{font:inherit;border:0;background:transparent;width:100%;font-size:16px;font-weight:600;text-align:right;color:var(--ink);outline:none}"
     },
     {
       "name": "Select Field",
@@ -509,15 +660,15 @@
       "refersTo": "select-field",
       "description": "Currency pickers: caption label over a 48px select with a drawn chevron.",
       "html": "<label class=\"ds-sel\"><span>Receipt in</span><select><option>MYR · Malaysian ringgit</option><option>SGD · Singapore dollar</option></select></label>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-sel{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:4px;width:220px}.ds-sel span{font-size:13px;font-weight:600;color:var(--ink-3)}.ds-sel select{appearance:none;-webkit-appearance:none;width:100%;height:48px;padding:0 34px 0 12px;font:inherit;font-size:16px;font-weight:650;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;background:var(--surface) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2344585c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\") no-repeat right 12px center;transition:border-color 160ms var(--ease)}.ds-sel select:focus{outline:none;border-color:var(--shell-2);background-color:#fff}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-sel{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:4px;width:220px}.ds-sel span{font-size:13px;font-weight:600;color:var(--ink-3)}.ds-sel select{appearance:none;-webkit-appearance:none;width:100%;height:48px;padding:0 34px 0 12px;font:inherit;font-size:16px;font-weight:650;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;background:var(--surface) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2344585c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\") no-repeat right 12px center;transition:border-color 160ms var(--ease)}.ds-sel select:focus{outline:none;border-color:var(--shell-2);background-color:#fff}"
     },
     {
       "name": "Presets and Quick Chips",
       "kind": "chip",
       "refersTo": "preset-on",
-      "description": "Tax rates and quick-convert currency codes; selected fills shell teal.",
+      "description": "Tax rates and quick-convert currency codes; selected fills Hub Orange with black text.",
       "html": "<div class=\"ds-presets\"><button class=\"ds-preset\">0</button><button class=\"ds-preset ds-on\">6</button><button class=\"ds-preset\">8</button><button class=\"ds-preset\">10</button></div><div class=\"ds-quick\"><button class=\"ds-preset\">SGD</button><button class=\"ds-preset ds-on\">IDR</button><button class=\"ds-preset\">THB</button><button class=\"ds-preset\">JPY</button></div>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-presets,.ds-quick{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;gap:6px;max-width:300px;margin-bottom:10px}.ds-quick{overflow-x:auto;scrollbar-width:none}.ds-preset{font:inherit;flex:1;min-height:44px;min-width:48px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:650;font-size:14px;color:var(--ink-2);cursor:pointer;transition:background 160ms var(--ease)}.ds-quick .ds-preset{flex:none;padding:0 14px}.ds-preset:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-preset.ds-on{background:var(--shell);border-color:var(--shell);color:var(--on-shell)}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-presets,.ds-quick{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;gap:6px;max-width:300px;margin-bottom:10px}.ds-quick{overflow-x:auto;scrollbar-width:none}.ds-preset{font:inherit;flex:1;min-height:44px;min-width:48px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:650;font-size:14px;color:var(--ink-2);cursor:pointer;transition:background 160ms var(--ease)}.ds-quick .ds-preset{flex:none;padding:0 14px}.ds-preset:focus-visible{outline:2.5px solid var(--shell-2);outline-offset:2px;}.ds-preset.ds-on{background:var(--hub);border-color:var(--hub);color:var(--on-hub)}"
     },
     {
       "name": "Person Note",
@@ -525,25 +676,26 @@
       "refersTo": "note",
       "description": "Signature: one banknote per person with guilloche bands and epitrochoid rosettes, inner frame, coloured drop, expanded total and optional converted pill.",
       "html": "<button class=\"ds-note\" style=\"--c:var(--note-orange)\"><svg class=\"ds-g\" viewBox=\"0 0 400 160\" preserveAspectRatio=\"xMidYMin slice\" aria-hidden=\"true\"><g class=\"ds-gb\"><path d=\"M0 0 C100 -7 200 7 400 0\"/><path d=\"M0 8 C100 1 200 15 400 8\"/><path d=\"M0 16 C100 9 200 23 400 16\"/><path d=\"M0 24 C100 17 200 31 400 24\"/><path d=\"M0 32 C100 25 200 39 400 32\"/><path d=\"M0 40 C100 33 200 47 400 40\"/><path d=\"M0 48 C100 41 200 55 400 48\"/><path d=\"M0 56 C100 49 200 63 400 56\"/><path d=\"M0 64 C100 57 200 71 400 64\"/><path d=\"M0 72 C100 65 200 79 400 72\"/><path d=\"M0 80 C100 73 200 87 400 80\"/><path d=\"M0 88 C100 81 200 95 400 88\"/><path d=\"M0 96 C100 89 200 103 400 96\"/><path d=\"M0 104 C100 97 200 111 400 104\"/><path d=\"M0 112 C100 105 200 119 400 112\"/><path d=\"M0 120 C100 113 200 127 400 120\"/><path d=\"M0 128 C100 121 200 135 400 128\"/><path d=\"M0 136 C100 129 200 143 400 136\"/><path d=\"M0 144 C100 137 200 151 400 144\"/><path d=\"M0 152 C100 145 200 159 400 152\"/></g><g class=\"ds-gr\"><path d=\"M332.0 70.0L332.2 67.8L332.8 65.6L333.7 63.5L335.0 61.6L336.6 59.9L338.4 58.5L340.6 57.3L342.9 56.5L345.4 56.0L348.0 55.9L350.7 56.1L353.4 56.8L356.0 57.8L358.5 59.2L360.9 61.0L363.1 63.1L365.0 65.5L366.6 68.1L367.9 71.0L368.9 74.1L369.4 77.3L369.6 80.6L369.4 83.9L368.8 87.2L367.8 90.4L366.4 93.4L364.7 96.3L362.6 98.9L360.3 101.3L357.7 103.3L354.9 105.0L352.0 106.4L348.9 107.3L345.8 107.9L342.7 108.1L339.7 107.8L336.8 107.2L334.0 106.3L331.5 105.0L329.2 103.4L327.2 101.6L325.5 99.5L324.2 97.3L323.2 95.0L322.6 92.6L322.4 90.2L322.6 87.9L323.1 85.6L324.0 83.6L325.2 81.7L326.8 80.0L328.5 78.6L330.5 77.6L332.6 76.9L334.9 76.5L337.2 76.5L339.5 76.9L341.8 77.7L344.0 78.9L346.0 80.4L347.8 82.2L349.4 84.4L350.7 86.8L351.7 89.4L352.3 92.2L352.6 95.1L352.5 98.1L351.9 101.1L351.0 104.0L349.7 106.9L348.1 109.6L346.1 112.2L343.7 114.5L341.1 116.5L338.3 118.2L335.2 119.6L332.0 120.6L328.7 121.2L325.4 121.4L322.1 121.2L318.8 120.6L315.7 119.7L312.7 118.3L310.0 116.7L307.5 114.7L305.3 112.5L303.4 110.1L301.9 107.5L300.8 104.8L300.0 102.0L299.6 99.2L299.7 96.5L300.1 93.8L300.8 91.3L301.9 89.0L303.3 87.0L304.9 85.2L306.8 83.7L308.8 82.6L311.0 81.8L313.2 81.4L315.4 81.4L317.6 81.8L319.8 82.5L321.7 83.6L323.5 85.0L325.0 86.7L326.3 88.7L327.2 90.9L327.8 93.2L328.1 95.7L328.0 98.3L327.4 100.9L326.5 103.4L325.3 105.8L323.6 108.2L321.7 110.3L319.4 112.1L316.8 113.7L314.0 115.0L311.0 116.0L307.9 116.5L304.7 116.7L301.4 116.5L298.2 115.9L295.0 114.9L292.0 113.5L289.1 111.8L286.5 109.7L284.1 107.4L282.0 104.7L280.3 101.9L279.0 98.9L278.0 95.8L277.4 92.6L277.2 89.4L277.4 86.3L277.9 83.3L278.9 80.4L280.2 77.7L281.7 75.3L283.6 73.1L285.7 71.3L287.9 69.8L290.3 68.7L292.8 67.9L295.3 67.5L297.7 67.6L300.1 67.9L302.3 68.7L304.3 69.8L306.1 71.1L307.7 72.8L308.9 74.6L309.8 76.7L310.3 78.9L310.5 81.1L310.3 83.4L309.7 85.6L308.7 87.8L307.4 89.8L305.7 91.6L303.8 93.2L301.6 94.6L299.1 95.6L296.4 96.3L293.7 96.6L290.8 96.5L287.9 96.1L285.0 95.3L282.2 94.0L279.5 92.4L277.1 90.5L274.8 88.2L272.8 85.6L271.1 82.8L269.8 79.8L268.8 76.6L268.2 73.3L268.0 70.0L268.2 66.7L268.8 63.4L269.8 60.2L271.1 57.2L272.8 54.4L274.8 51.8L277.1 49.5L279.5 47.6L282.2 46.0L285.0 44.7L287.9 43.9L290.8 43.5L293.7 43.4L296.4 43.7L299.1 44.4L301.6 45.4L303.8 46.8L305.7 48.4L307.4 50.2L308.7 52.2L309.7 54.4L310.3 56.6L310.5 58.9L310.3 61.1L309.8 63.3L308.9 65.4L307.7 67.2L306.1 68.9L304.3 70.2L302.3 71.3L300.1 72.1L297.7 72.4L295.3 72.5L292.8 72.1L290.3 71.3L287.9 70.2L285.7 68.7L283.6 66.9L281.7 64.7L280.2 62.3L278.9 59.6L277.9 56.7L277.4 53.7L277.2 50.6L277.4 47.4L278.0 44.2L279.0 41.1L280.3 38.1L282.0 35.3L284.1 32.6L286.5 30.3L289.1 28.2L292.0 26.5L295.0 25.1L298.2 24.1L301.4 23.5L304.7 23.3L307.9 23.5L311.0 24.0L314.0 25.0L316.8 26.3L319.4 27.9L321.7 29.7L323.6 31.8L325.3 34.2L326.5 36.6L327.4 39.1L328.0 41.7L328.1 44.3L327.8 46.8L327.2 49.1L326.3 51.3L325.0 53.3L323.5 55.0L321.7 56.4L319.8 57.5L317.6 58.2L315.4 58.6L313.2 58.6L311.0 58.2L308.8 57.4L306.8 56.3L304.9 54.8L303.3 53.0L301.9 51.0L300.8 48.7L300.1 46.2L299.7 43.5L299.6 40.8L300.0 38.0L300.8 35.2L301.9 32.5L303.4 29.9L305.3 27.5L307.5 25.3L310.0 23.3L312.7 21.7L315.7 20.3L318.8 19.4L322.1 18.8L325.4 18.6L328.7 18.8L332.0 19.4L335.2 20.4L338.3 21.8L341.1 23.5L343.7 25.5L346.1 27.8L348.1 30.4L349.7 33.1L351.0 36.0L351.9 38.9L352.5 41.9L352.6 44.9L352.3 47.8L351.7 50.6L350.7 53.2L349.4 55.6L347.8 57.8L346.0 59.6L344.0 61.1L341.8 62.3L339.5 63.1L337.2 63.5L334.9 63.5L332.6 63.1L330.5 62.4L328.5 61.4L326.8 60.0L325.2 58.3L324.0 56.4L323.1 54.4L322.6 52.1L322.4 49.8L322.6 47.4L323.2 45.0L324.2 42.7L325.5 40.5L327.2 38.4L329.2 36.6L331.5 35.0L334.0 33.7L336.8 32.8L339.7 32.2L342.7 31.9L345.8 32.1L348.9 32.7L352.0 33.6L354.9 35.0L357.7 36.7L360.3 38.7L362.6 41.1L364.7 43.7L366.4 46.6L367.8 49.6L368.8 52.8L369.4 56.1L369.6 59.4L369.4 62.7L368.9 65.9L367.9 69.0L366.6 71.9L365.0 74.5L363.1 76.9L360.9 79.0L358.5 80.8L356.0 82.2L353.4 83.2L350.7 83.9L348.0 84.1L345.4 84.0L342.9 83.5L340.6 82.7L338.4 81.5L336.6 80.1L335.0 78.4L333.7 76.5L332.8 74.4L332.2 72.2L332.0 70.0\"/><path d=\"M328.4 70.0L328.7 67.6L329.4 65.4L330.6 63.3L332.1 61.4L334.1 59.9L336.3 58.7L338.8 57.9L341.4 57.6L344.1 57.8L346.9 58.5L349.5 59.6L351.9 61.2L354.1 63.2L356.0 65.6L357.5 68.3L358.5 71.3L359.1 74.4L359.2 77.6L358.9 80.7L358.0 83.8L356.7 86.8L354.9 89.4L352.8 91.8L350.3 93.8L347.6 95.4L344.7 96.5L341.8 97.1L338.8 97.2L335.9 96.9L333.2 96.1L330.7 94.8L328.5 93.2L326.6 91.3L325.2 89.1L324.3 86.8L323.8 84.4L323.8 81.9L324.2 79.6L325.1 77.4L326.5 75.4L328.2 73.8L330.2 72.5L332.4 71.6L334.8 71.2L337.3 71.3L339.8 71.8L342.1 72.8L344.4 74.3L346.3 76.2L348.0 78.4L349.2 81.0L350.1 83.8L350.5 86.7L350.4 89.8L349.8 92.8L348.7 95.7L347.2 98.5L345.2 101.0L342.9 103.2L340.2 105.0L337.3 106.4L334.3 107.3L331.1 107.8L327.9 107.7L324.9 107.2L321.9 106.2L319.3 104.8L316.9 102.9L314.9 100.8L313.3 98.4L312.2 95.9L311.6 93.2L311.4 90.6L311.7 88.0L312.5 85.6L313.7 83.4L315.2 81.6L317.1 80.1L319.2 79.0L321.5 78.3L323.8 78.1L326.2 78.4L328.5 79.2L330.6 80.5L332.4 82.1L334.0 84.1L335.1 86.4L335.9 89.0L336.2 91.7L336.0 94.4L335.3 97.2L334.2 99.9L332.6 102.4L330.6 104.7L328.2 106.6L325.4 108.2L322.5 109.3L319.4 110.0L316.2 110.1L313.0 109.8L309.9 109.0L306.9 107.8L304.2 106.1L301.8 104.0L299.8 101.6L298.2 99.0L297.1 96.2L296.4 93.2L296.3 90.3L296.6 87.5L297.4 84.8L298.6 82.4L300.2 80.2L302.1 78.5L304.2 77.1L306.5 76.2L308.9 75.8L311.3 75.8L313.6 76.3L315.8 77.3L317.7 78.7L319.3 80.4L320.5 82.5L321.4 84.8L321.7 87.2L321.6 89.8L321.0 92.3L320.0 94.7L318.5 97.0L316.5 99.0L314.2 100.7L311.6 102.0L308.8 102.9L305.8 103.3L302.7 103.3L299.6 102.7L296.7 101.7L293.8 100.2L291.3 98.3L289.0 96.0L287.1 93.4L285.7 90.5L284.7 87.5L284.2 84.4L284.2 81.2L284.7 78.2L285.6 75.3L287.0 72.7L288.8 70.3L290.8 68.4L293.1 66.8L295.6 65.7L298.2 65.1L300.8 65.0L303.3 65.3L305.7 66.1L307.8 67.3L309.6 68.9L311.0 70.8L312.1 72.9L312.6 75.2L312.8 77.6L312.4 79.9L311.5 82.2L310.2 84.3L308.5 86.2L306.5 87.8L304.1 88.9L301.5 89.7L298.7 90.0L295.9 89.8L293.0 89.2L290.3 88.0L287.7 86.4L285.4 84.4L283.4 82.0L281.7 79.3L280.5 76.3L279.8 73.2L279.6 70.0L279.8 66.8L280.5 63.7L281.7 60.7L283.4 58.0L285.4 55.6L287.7 53.6L290.3 52.0L293.0 50.8L295.9 50.2L298.7 50.0L301.5 50.3L304.1 51.1L306.5 52.2L308.5 53.8L310.2 55.7L311.5 57.8L312.4 60.1L312.8 62.4L312.6 64.8L312.1 67.1L311.0 69.2L309.6 71.1L307.8 72.7L305.7 73.9L303.3 74.7L300.8 75.0L298.2 74.9L295.6 74.3L293.1 73.2L290.8 71.6L288.8 69.7L287.0 67.3L285.6 64.7L284.7 61.8L284.2 58.8L284.2 55.6L284.7 52.5L285.7 49.5L287.1 46.6L289.0 44.0L291.3 41.7L293.8 39.8L296.7 38.3L299.6 37.3L302.7 36.7L305.8 36.7L308.8 37.1L311.6 38.0L314.2 39.3L316.5 41.0L318.5 43.0L320.0 45.3L321.0 47.7L321.6 50.2L321.7 52.8L321.4 55.2L320.5 57.5L319.3 59.6L317.7 61.3L315.8 62.7L313.6 63.7L311.3 64.2L308.9 64.2L306.5 63.8L304.2 62.9L302.1 61.5L300.2 59.8L298.6 57.6L297.4 55.2L296.6 52.5L296.3 49.7L296.4 46.8L297.1 43.8L298.2 41.0L299.8 38.4L301.8 36.0L304.2 33.9L306.9 32.2L309.9 31.0L313.0 30.2L316.2 29.9L319.4 30.0L322.5 30.7L325.4 31.8L328.2 33.4L330.6 35.3L332.6 37.6L334.2 40.1L335.3 42.8L336.0 45.6L336.2 48.3L335.9 51.0L335.1 53.6L334.0 55.9L332.4 57.9L330.6 59.5L328.5 60.8L326.2 61.6L323.8 61.9L321.5 61.7L319.2 61.0L317.1 59.9L315.2 58.4L313.7 56.6L312.5 54.4L311.7 52.0L311.4 49.4L311.6 46.8L312.2 44.1L313.3 41.6L314.9 39.2L316.9 37.1L319.3 35.2L321.9 33.8L324.9 32.8L327.9 32.3L331.1 32.2L334.3 32.7L337.3 33.6L340.2 35.0L342.9 36.8L345.2 39.0L347.2 41.5L348.7 44.3L349.8 47.2L350.4 50.2L350.5 53.3L350.1 56.2L349.2 59.0L348.0 61.6L346.3 63.8L344.4 65.7L342.1 67.2L339.8 68.2L337.3 68.7L334.8 68.8L332.4 68.4L330.2 67.5L328.2 66.2L326.5 64.6L325.1 62.6L324.2 60.4L323.8 58.1L323.8 55.6L324.3 53.2L325.2 50.9L326.6 48.7L328.5 46.8L330.7 45.2L333.2 43.9L335.9 43.1L338.8 42.8L341.8 42.9L344.7 43.5L347.6 44.6L350.3 46.2L352.8 48.2L354.9 50.6L356.7 53.2L358.0 56.2L358.9 59.3L359.2 62.4L359.1 65.6L358.5 68.7L357.5 71.7L356.0 74.4L354.1 76.8L351.9 78.8L349.5 80.4L346.9 81.5L344.1 82.2L341.4 82.4L338.8 82.1L336.3 81.3L334.1 80.1L332.1 78.6L330.6 76.7L329.4 74.6L328.7 72.4L328.4 70.0\"/><path d=\"M324.7 70.0L324.8 69.0L325.1 68.0L325.5 67.1L326.0 66.2L326.8 65.4L327.6 64.7L328.6 64.2L329.6 63.8L330.8 63.6L331.9 63.5L333.1 63.6L334.4 63.9L335.5 64.4L336.7 65.0L337.7 65.8L338.7 66.7L339.6 67.8L340.3 68.9L340.9 70.2L341.3 71.6L341.6 73.0L341.7 74.5L341.6 76.0L341.3 77.4L340.9 78.9L340.3 80.2L339.5 81.5L338.6 82.7L337.5 83.7L336.4 84.7L335.1 85.4L333.8 86.0L332.4 86.4L331.1 86.7L329.7 86.7L328.3 86.6L327.0 86.3L325.8 85.9L324.6 85.3L323.6 84.6L322.7 83.8L322.0 82.8L321.4 81.8L321.0 80.8L320.7 79.7L320.6 78.6L320.7 77.5L321.0 76.5L321.4 75.6L321.9 74.7L322.6 74.0L323.4 73.3L324.3 72.9L325.3 72.5L326.3 72.4L327.4 72.4L328.4 72.6L329.4 72.9L330.4 73.4L331.4 74.1L332.2 74.9L332.9 75.9L333.5 76.9L334.0 78.1L334.3 79.4L334.4 80.7L334.3 82.0L334.1 83.3L333.7 84.7L333.1 86.0L332.4 87.2L331.5 88.3L330.5 89.4L329.3 90.3L328.0 91.0L326.7 91.7L325.3 92.1L323.8 92.4L322.3 92.5L320.8 92.4L319.4 92.1L318.0 91.7L316.6 91.1L315.4 90.3L314.3 89.4L313.3 88.5L312.5 87.4L311.8 86.2L311.3 85.0L311.0 83.7L310.8 82.5L310.9 81.2L311.1 80.0L311.4 78.9L311.9 77.9L312.5 77.0L313.3 76.2L314.1 75.5L315.1 75.0L316.1 74.6L317.1 74.5L318.1 74.5L319.1 74.6L320.1 75.0L321.0 75.5L321.8 76.1L322.5 76.9L323.0 77.8L323.5 78.7L323.8 79.8L323.9 80.9L323.8 82.1L323.6 83.3L323.2 84.4L322.7 85.5L321.9 86.6L321.1 87.5L320.0 88.4L318.9 89.1L317.6 89.7L316.3 90.1L314.9 90.4L313.5 90.5L312.0 90.4L310.6 90.1L309.2 89.7L307.8 89.0L306.5 88.3L305.3 87.3L304.3 86.3L303.4 85.1L302.6 83.9L302.0 82.5L301.6 81.1L301.3 79.7L301.2 78.3L301.3 76.9L301.6 75.5L302.0 74.2L302.6 73.0L303.3 71.9L304.2 71.0L305.1 70.2L306.1 69.5L307.2 69.0L308.3 68.7L309.4 68.5L310.5 68.5L311.6 68.7L312.6 69.1L313.5 69.6L314.4 70.2L315.1 70.9L315.6 71.8L316.0 72.7L316.3 73.7L316.4 74.7L316.3 75.8L316.0 76.8L315.6 77.8L315.0 78.7L314.2 79.5L313.4 80.3L312.4 80.9L311.3 81.3L310.1 81.7L308.8 81.8L307.5 81.8L306.2 81.6L304.9 81.2L303.7 80.7L302.5 80.0L301.4 79.1L300.3 78.1L299.4 77.0L298.7 75.7L298.1 74.4L297.6 73.0L297.4 71.5L297.3 70.0L297.4 68.5L297.6 67.0L298.1 65.6L298.7 64.3L299.4 63.0L300.3 61.9L301.4 60.9L302.5 60.0L303.7 59.3L304.9 58.8L306.2 58.4L307.5 58.2L308.8 58.2L310.1 58.3L311.3 58.7L312.4 59.1L313.4 59.7L314.2 60.5L315.0 61.3L315.6 62.2L316.0 63.2L316.3 64.2L316.4 65.3L316.3 66.3L316.0 67.3L315.6 68.2L315.1 69.1L314.4 69.8L313.5 70.4L312.6 70.9L311.6 71.3L310.5 71.5L309.4 71.5L308.3 71.3L307.2 71.0L306.1 70.5L305.1 69.8L304.2 69.0L303.3 68.1L302.6 67.0L302.0 65.8L301.6 64.5L301.3 63.1L301.2 61.7L301.3 60.3L301.6 58.9L302.0 57.5L302.6 56.1L303.4 54.9L304.3 53.7L305.3 52.7L306.5 51.7L307.8 51.0L309.2 50.3L310.6 49.9L312.0 49.6L313.5 49.5L314.9 49.6L316.3 49.9L317.6 50.3L318.9 50.9L320.0 51.6L321.1 52.5L321.9 53.4L322.7 54.5L323.2 55.6L323.6 56.7L323.8 57.9L323.9 59.1L323.8 60.2L323.5 61.3L323.0 62.2L322.5 63.1L321.8 63.9L321.0 64.5L320.1 65.0L319.1 65.4L318.1 65.5L317.1 65.5L316.1 65.4L315.1 65.0L314.1 64.5L313.3 63.8L312.5 63.0L311.9 62.1L311.4 61.1L311.1 60.0L310.9 58.8L310.8 57.5L311.0 56.3L311.3 55.0L311.8 53.8L312.5 52.6L313.3 51.5L314.3 50.6L315.4 49.7L316.6 48.9L318.0 48.3L319.4 47.9L320.8 47.6L322.3 47.5L323.8 47.6L325.3 47.9L326.7 48.3L328.0 49.0L329.3 49.7L330.5 50.6L331.5 51.7L332.4 52.8L333.1 54.0L333.7 55.3L334.1 56.7L334.3 58.0L334.4 59.3L334.3 60.6L334.0 61.9L333.5 63.1L332.9 64.1L332.2 65.1L331.4 65.9L330.4 66.6L329.4 67.1L328.4 67.4L327.4 67.6L326.3 67.6L325.3 67.5L324.3 67.1L323.4 66.7L322.6 66.0L321.9 65.3L321.4 64.4L321.0 63.5L320.7 62.5L320.6 61.4L320.7 60.3L321.0 59.2L321.4 58.2L322.0 57.2L322.7 56.2L323.6 55.4L324.6 54.7L325.8 54.1L327.0 53.7L328.3 53.4L329.7 53.3L331.1 53.3L332.4 53.6L333.8 54.0L335.1 54.6L336.4 55.3L337.5 56.3L338.6 57.3L339.5 58.5L340.3 59.8L340.9 61.1L341.3 62.6L341.6 64.0L341.7 65.5L341.6 67.0L341.3 68.4L340.9 69.8L340.3 71.1L339.6 72.2L338.7 73.3L337.7 74.2L336.7 75.0L335.5 75.6L334.4 76.1L333.1 76.4L331.9 76.5L330.8 76.4L329.6 76.2L328.6 75.8L327.6 75.3L326.8 74.6L326.0 73.8L325.5 72.9L325.1 72.0L324.8 71.0L324.7 70.0\"/></g></svg><span class=\"ds-name\">Aisyah</span><span class=\"ds-total\"><span class=\"ds-cur\">RM</span>42.35</span><span class=\"ds-conv\">≈ S$12.90</span><span class=\"ds-meta\">3 items RM39.95 · tax RM2.40</span></button>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-note{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-areas:\"name total\" \". conv\" \"meta meta\";align-items:end;gap:4px 12px;width:340px;min-height:108px;padding:18px 20px 16px;border:0;border-radius:16px;background:var(--c);color:#fff;text-align:left;cursor:pointer;box-shadow:0 2px 4px rgb(18 38 43/0.12),0 10px 20px -12px color-mix(in oklab,var(--c) 70%,black)}.ds-note:focus-visible{outline:2.5px solid #fff;outline-offset:-4px}.ds-note::after{content:\"\";position:absolute;inset:6px;border:1px solid rgb(255 255 255/0.28);border-radius:11px;pointer-events:none}.ds-g{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none}.ds-gb{stroke:rgb(255 255 255/0.13);stroke-width:0.55}.ds-gr{stroke:rgb(255 255 255/0.24);stroke-width:0.6}.ds-name{grid-area:name;align-self:start;font-size:17px;font-weight:700}.ds-total{grid-area:total;font-size:32px;font-weight:800;font-stretch:125%;letter-spacing:-0.015em;line-height:1;text-shadow:0 1px 0 rgb(0 0 0/0.15)}.ds-cur{font-size:0.42em;font-weight:700;margin-right:0.3em;vertical-align:0.9em;letter-spacing:0.02em}.ds-conv{grid-area:conv;justify-self:end;font-size:14px;font-weight:700;font-stretch:110%;color:rgb(255 255 255/0.92);background:rgb(0 0 0/0.16);padding:3px 8px;border-radius:6px}.ds-meta{grid-area:meta;font-size:13px;color:rgb(255 255 255/0.88);margin-top:8px}"
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-note{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-areas:\"name total\" \". conv\" \"meta meta\";align-items:end;gap:4px 12px;width:340px;min-height:108px;padding:18px 20px 16px;border:0;border-radius:16px;background:var(--c);color:#fff;text-align:left;cursor:pointer;box-shadow:0 2px 4px rgb(18 38 43/0.12),0 10px 20px -12px color-mix(in oklab,var(--c) 70%,black)}.ds-note:focus-visible{outline:2.5px solid #fff;outline-offset:-4px}.ds-note::after{content:\"\";position:absolute;inset:6px;border:1px solid rgb(255 255 255/0.28);border-radius:11px;pointer-events:none}.ds-g{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none}.ds-gb{stroke:rgb(255 255 255/0.13);stroke-width:0.55}.ds-gr{stroke:rgb(255 255 255/0.24);stroke-width:0.6}.ds-name{grid-area:name;align-self:start;font-size:17px;font-weight:700}.ds-total{grid-area:total;font-size:32px;font-weight:800;font-stretch:125%;letter-spacing:-0.015em;line-height:1;text-shadow:0 1px 0 rgb(0 0 0/0.15)}.ds-cur{font-size:0.42em;font-weight:700;margin-right:0.3em;vertical-align:0.9em;letter-spacing:0.02em}.ds-conv{grid-area:conv;justify-self:end;font-size:14px;font-weight:700;font-stretch:110%;color:rgb(255 255 255/0.92);background:rgb(0 0 0/0.16);padding:3px 8px;border-radius:6px}.ds-meta{grid-area:meta;font-size:13px;color:rgb(255 255 255/0.88);margin-top:8px}"
     },
     {
       "name": "Shell Header",
       "kind": "custom",
       "refersTo": "shell-header",
-      "description": "Sticky ink-teal header: wordmark, bill name, grand total, converted total, and the mini-note strip.",
-      "html": "<header class=\"ds-shell\"><div class=\"ds-top\"><span class=\"ds-wm\">Bayar<b>Hub</b></span></div><div class=\"ds-bill\">Dinner at Jalan Alor</div><div class=\"ds-grand\"><span class=\"ds-cur\">RM</span>186.40</div><div class=\"ds-gm\">RM175.85 + 6% tax RM10.55</div><div class=\"ds-gc\">≈ S$56.80</div><ul class=\"ds-strip\"><li class=\"ds-mini\" style=\"--c:var(--note-blue)\"><span class=\"ds-mn\">Aisyah</span><span class=\"ds-mt\">RM62.10</span></li><li class=\"ds-mini\" style=\"--c:var(--note-green)\"><span class=\"ds-mn\">Wei Jie</span><span class=\"ds-mt\">RM58.40</span></li><li class=\"ds-mini\" style=\"--c:var(--note-red)\"><span class=\"ds-mn\">Priya</span><span class=\"ds-mt\">RM65.90</span></li></ul></header>",
-      "css": ":root{--ground:#e9eeec;--surface:#f8faf9;--line:#cfd8d5;--ink:#12262b;--ink-2:#44585c;--ink-3:#55676b;--shell:#0e3b40;--shell-2:#15525a;--on-shell:#e8f3f1;--on-shell-2:#a9c8c5;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-shell{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--shell);color:var(--on-shell);padding:8px 16px 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px -8px rgb(14 59 64/0.5);max-width:400px}.ds-top{height:40px;display:flex;align-items:center}.ds-wm{font-stretch:112%;font-weight:500;font-size:15px;color:var(--on-shell-2)}.ds-wm b{color:var(--on-shell);font-weight:800}.ds-bill{font-size:18px;font-weight:600}.ds-grand{font-size:44px;font-weight:800;font-stretch:125%;line-height:1.05;letter-spacing:-0.02em;margin-top:4px}.ds-cur{font-size:0.42em;font-weight:700;margin-right:0.3em;vertical-align:0.9em}.ds-gm{font-size:13px;color:var(--on-shell-2)}.ds-gc{margin-top:4px;font-size:15px;font-weight:700;font-stretch:110%}.ds-strip{list-style:none;display:flex;gap:6px;margin:12px 0 0;padding:0;overflow-x:auto}.ds-mini{display:flex;flex-direction:column;justify-content:space-between;min-width:92px;min-height:48px;padding:6px 10px;border-radius:8px;background:var(--c);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255/0.22)}.ds-mn{font-size:12px;font-weight:650}.ds-mt{font-size:15px;font-weight:800;font-stretch:112%}"
+      "description": "Sticky black header: the Bayar/hub logo lockup, bill name, grand total, converted total, and the mini-note strip.",
+      "html": "<header class=\"ds-shell\"><div class=\"ds-top\"><span class=\"ds-logo\" role=\"img\" aria-label=\"BayarHub\"><span aria-hidden=\"true\">Bayar</span><span class=\"ds-hub\" aria-hidden=\"true\">hub</span></span></div><div class=\"ds-bill\">Dinner at Jalan Alor</div><div class=\"ds-grand\"><span class=\"ds-cur\">RM</span>186.40</div><div class=\"ds-gm\">RM175.85 + 6% tax RM10.55</div><div class=\"ds-gc\">≈ S$56.80</div><ul class=\"ds-strip\"><li class=\"ds-mini\" style=\"--c:var(--note-blue)\"><span class=\"ds-mn\">Aisyah</span><span class=\"ds-mt\">RM62.10</span></li><li class=\"ds-mini\" style=\"--c:var(--note-green)\"><span class=\"ds-mn\">Wei Jie</span><span class=\"ds-mt\">RM58.40</span></li><li class=\"ds-mini\" style=\"--c:var(--note-red)\"><span class=\"ds-mn\">Priya</span><span class=\"ds-mt\">RM65.90</span></li></ul></header>",
+      "css": ":root{--ground:#ebebea;--surface:#fafaf9;--line:#d3d3d1;--ink:#111111;--ink-2:#444444;--ink-3:#5c5c5c;--shell:#000000;--shell-2:#111111;--on-shell:#ffffff;--on-shell-2:#b4b4b4;--hub:#f7971d;--hub-hover:#ffa83d;--on-hub:#000000;--warn:#a85a00;--warn-bg:#fdf0dc;--note-blue:#2a59a8;--note-green:#2b7d47;--note-red:#b8343a;--note-orange:#a85915;--note-teal:#14707b;--note-purple:#64398f;--r:14px;--r-sm:10px;--ease:cubic-bezier(0.16,1,0.3,1)}.ds-shell{font-family:'Archivo Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--shell);color:var(--on-shell);padding:8px 16px 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px -8px rgb(0 0 0/0.5);max-width:400px}.ds-top{height:40px;display:flex;align-items:center}.ds-logo{display:inline-flex;align-items:center;gap:3px;font-size:19px;font-weight:800;letter-spacing:-0.015em;line-height:1;color:var(--on-shell)}.ds-hub{background:var(--hub);color:var(--on-hub);padding:3px 5px 4px;border-radius:5px}.ds-bill{font-size:18px;font-weight:600}.ds-grand{font-size:44px;font-weight:800;font-stretch:125%;line-height:1.05;letter-spacing:-0.02em;margin-top:4px}.ds-cur{font-size:0.42em;font-weight:700;margin-right:0.3em;vertical-align:0.9em}.ds-gm{font-size:13px;color:var(--on-shell-2)}.ds-gc{margin-top:4px;font-size:15px;font-weight:700;font-stretch:110%}.ds-strip{list-style:none;display:flex;gap:6px;margin:12px 0 0;padding:0;overflow-x:auto}.ds-mini{display:flex;flex-direction:column;justify-content:space-between;min-width:92px;min-height:48px;padding:6px 10px;border-radius:8px;background:var(--c);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255/0.22)}.ds-mn{font-size:12px;font-weight:650}.ds-mt{font-size:15px;font-weight:800;font-stretch:112%}"
     }
   ],
   "narrative": {
     "northStar": "Every Person Is a Banknote",
-    "overview": "The split is read as money being handed over. Each diner owns one Malaysian note colour, taken from the RM1 to RM100 series, and that colour follows them everywhere: their chip in the people row, their mini note in the header strip, their chip on every item, and their full-bleed note in the results. The interface around them is cool polymer grey and a deep ink-teal shell, so the notes are the only saturated things on the screen.\n\nType is one family, Archivo, used at two widths. Expanded width (110 to 125%) sets amounts and denominations, the way a note's face prints its value. Normal width sets everything you read and type. Every number is tabular so totals update in place without the row shifting. The currency mark follows the receipt currency (RM, S$, Rp, ¥ and so on); the note colours stay the ringgit series whatever the currency.\n\nThe system refuses the white-card fintech default with one accent colour. Sections sit flat on the polymer ground under a hairline, not inside cards. Person colour is content, not trim: it fills notes and chips rather than sitting in a thin border or a dot.",
+    "overview": "The split is read as money being handed over. Each diner owns one Malaysian note colour, taken from the RM1 to RM100 series, and that colour follows them everywhere: their chip in the people row, their mini note in the header strip, their chip on every item, and their full-bleed note in the results. The interface around them is neutral polymer grey under a black shell taken from the logo, with Hub Orange marking only what you act on, so the notes stay the only saturated surfaces on the screen.\n\nType is one family, Archivo, used at two widths. Expanded width (110 to 125%) sets amounts and denominations, the way a note's face prints its value. Normal width sets everything you read and type. Every number is tabular so totals update in place without the row shifting. The currency mark follows the receipt currency (RM, S$, Rp, ¥ and so on); the note colours stay the ringgit series whatever the currency.\n\nThe system refuses the white-card fintech default. Sections sit flat on the polymer ground under a hairline, not inside cards. Person colour is content, not trim: it fills notes and chips rather than sitting in a thin border or a dot. The brand lives in the shell: black, white type, and the orange \"hub\" tab of the logo.",
     "keyCharacteristics": [
       "Six note colours, one per person, cycling in series order.",
       "Guilloche line work, drawn as SVG, on note surfaces only.",
       "Expanded-width tabular figures for every amount, with the symbol of the receipt currency.",
-      "A sticky ink-teal shell that keeps the grand total and a strip of mini notes pinned.",
+      "A sticky black shell, led by the Bayar/hub logo lockup, that keeps the grand total and a strip of mini notes pinned.",
+      "Hub Orange with black text for the primary action and the current choice.",
       "Flat sections on the ground, divided by a top rule.",
       "One-handed phone layout: 560px column, bottom action bar, 44px minimum targets."
     ],
@@ -556,6 +708,11 @@
       {
         "name": "The Colour Is Content Rule",
         "body": "Person colour fills the surface (the note, the mini note, the person chip, the selected owner chip) rather than tinting a border or a dot. Unselected owner chips may show it as a 55% outline and text, and fill on selection.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hub Orange Rule",
+        "body": "Hub Orange marks the action and the current choice (the primary button, the selected preset and quick chip, text selection, and focus and caret on the black shell), always with black text on it; never white text on orange (2.2:1), and never orange for a person, a state or decoration.",
         "section": "colors"
       },
       {
@@ -586,7 +743,8 @@
     "donts": [
       "Don't use a note colour for anything that is not a person, including success, links or decoration.",
       "Don't draw guilloche line work outside a full note.",
-      "Don't add a second accent colour or a white-card, single-accent fintech look.",
+      "Don't add an accent beyond Hub Orange, or a white-card fintech look.",
+      "Don't put white text on Hub Orange; it takes black (#000) only.",
       "Don't set body text or labels in the expanded width.",
       "Don't hard-code \"RM\"; the mark comes from the receipt currency.",
       "Don't let an amount change width as it updates; keep figures tabular."

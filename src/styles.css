@@ -259,7 +259,7 @@ h2 {
 .seg.on {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 1px 3px rgb(18 38 43 / 0.18);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
 
 .panel {
@@ -311,7 +311,7 @@ h2 {
   margin-right: -10px;
 }
 .icon-btn:active:not(:disabled) {
-  background: rgb(18 38 43 / 0.08);
+  background: rgb(0 0 0 / 0.08);
 }
 .icon-btn.on-shell:active {
   background: rgb(255 255 255 / 0.12);
@@ -338,7 +338,7 @@ h2 {
   border-radius: 12px;
   background: var(--c);
   color: #fff;
-  box-shadow: 0 1px 2px rgb(18 38 43 / 0.2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
   transition: box-shadow 160ms var(--ease);
 }
 .chip:focus-within {
@@ -597,7 +597,7 @@ h2 {
 }
 .preset.on {
   background: var(--hub);
-  border-color: var(--hub);
+  border-color: var(--ink);
   color: var(--on-hub);
 }
 
@@ -646,7 +646,7 @@ h2 {
   background: var(--c);
   color: #fff;
   overflow: hidden;
-  box-shadow: 0 2px 4px rgb(18 38 43 / 0.12), 0 10px 20px -12px color-mix(in oklab, var(--c) 70%, black);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 10px 20px -12px color-mix(in oklab, var(--c) 70%, black);
   isolation: isolate;
 }
 .note::after {
@@ -940,7 +940,7 @@ h2 {
     color: var(--shell);
   }
   .icon-btn:hover:not(:disabled) {
-    background: rgb(18 38 43 / 0.06);
+    background: rgb(0 0 0 / 0.06);
   }
   .icon-btn.on-shell:hover {
     background: rgb(255 255 255 / 0.1);
@@ -1028,7 +1028,7 @@ h2 {
   border: 1.5px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2344585c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23444444' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 12px center;
   text-overflow: ellipsis;
 }
