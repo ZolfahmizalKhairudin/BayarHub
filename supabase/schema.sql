@@ -38,6 +38,9 @@ create table if not exists public.push_subs (
   primary key (group_code, endpoint)
 );
 
+-- Added later: the leaderboard places we last told this phone about, so it only hears about climbs.
+alter table public.push_subs add column if not exists ranks jsonb not null default '{}'::jsonb;
+
 -- Added later: lets every member add the bills they paid, not only the leader.
 alter table public.groups add column if not exists anyone_adds boolean not null default false;
 
@@ -112,6 +115,26 @@ as $$
   returning true;
 $$;
 
+-- Added later: the same tap with a count, for an item there was more than one of.
+create or replace function public.group_claim(p_code text, p_bill text, p_item text, p_member text, p_on boolean, p_at bigint, p_n int)
+returns boolean
+language sql
+as $$
+  update public.groups g
+     set bills = jsonb_set(
+           g.bills,
+           array[p_bill, 'claims'],
+           coalesce(g.bills->p_bill->'claims', '{}'::jsonb) || jsonb_build_object(
+             p_item,
+             coalesce(g.bills->p_bill->'claims'->p_item, '{}'::jsonb)
+               || jsonb_build_object(p_member, jsonb_build_object('on', p_on, 'at', p_at, 'n', p_n))
+           )
+         ),
+         updated_at = now()
+   where g.code = p_code and g.bills ? p_bill
+  returning true;
+$$;
+
 -- A friend adds themselves from the invite page.
 create or replace function public.group_join(p_code text, p_id text, p_name text)
 returns void
@@ -135,3 +158,5 @@ grant execute on function public.group_put_bill(text, jsonb)   to service_role;
 grant execute on function public.group_remove_bill(text, text) to service_role;
 grant execute on function public.group_join(text, text, text)  to service_role;
 grant execute on function public.group_claim(text, text, text, text, boolean, bigint) to service_role;
+revoke all on function public.group_claim(text, text, text, text, boolean, bigint, int) from public, anon, authenticated;
+grant execute on function public.group_claim(text, text, text, text, boolean, bigint, int) to service_role;

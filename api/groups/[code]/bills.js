@@ -3,7 +3,7 @@
 // A bill can be changed or removed only by whoever added it: the leader's bills with the
 // leader's token, a member's bills with the key (X-Bill-Key) they sent when adding it.
 // Members can add bills when the leader allows it.
-import { db, fail, handle, loadGroup, isAdmin, canEditBill, hashToken, ping, notifyGroup, cleanBill, CODE_RE, ID_RE } from '../../_lib/db.js';
+import { db, fail, handle, loadGroup, isAdmin, canEditBill, hashToken, ping, notifyGroup, rankCheck, cleanBill, CODE_RE, ID_RE } from '../../_lib/db.js';
 import { computeSplit, formatMoney } from '../../../src/lib/split.js';
 
 export default handle(async (req, res) => {
@@ -51,6 +51,7 @@ export default handle(async (req, res) => {
         tag: `bill-${bill.id}`,
       });
     }
+    await rankCheck(code);
     return res.status(200).json({ ok: true });
   }
 
@@ -62,6 +63,7 @@ export default handle(async (req, res) => {
     const { error } = await db().rpc('group_remove_bill', { p_code: code, p_bill_id: id });
     if (error) throw error;
     await ping(code);
+    await rankCheck(code);
     return res.status(200).json({ ok: true });
   }
 

@@ -33,6 +33,23 @@ export function allocate(total, weights, step = 1) {
   return parts;
 }
 
+/**
+ * How many of a multi-unit item each owner had (missing = 1), or null when the item is split
+ * evenly: one unit, or nobody gave a count.
+ */
+export function unitsOf(item, owners) {
+  if (Math.round(item.qty || 1) <= 1 || !item.units) return null;
+  if (!owners.some((id) => item.units[id] > 1)) return null;
+  return owners.map((id) => Math.max(1, Math.round(item.units[id] || 1)));
+}
+
+/** Each owner pays for the units they had; units nobody counted are shared evenly among them. */
+export function unitWeights(counts, qty) {
+  const claimed = counts.reduce((a, b) => a + b, 0);
+  if (claimed >= qty) return counts;
+  return counts.map((c) => c * counts.length + (qty - claimed));
+}
+
 export function taxOf(subtotal, rate, step = 1) {
   return Math.round((subtotal * rate) / 100 / step) * step;
 }
@@ -79,10 +96,11 @@ export function computeSplit(bill) {
       }
       continue;
     }
-    allocate(line, owners.map(() => 1), step).forEach((amount, i) => {
+    const counts = unitsOf(item, owners);
+    allocate(line, counts ? unitWeights(counts, Math.max(1, Math.round(item.qty || 1))) : owners.map(() => 1), step).forEach((amount, i) => {
       const p = byId.get(owners[i]);
       p.subtotal += amount;
-      p.lines.push({ itemId: item.id, name: item.name, amount, of: owners.length });
+      p.lines.push(counts ? { itemId: item.id, name: item.name, amount, n: counts[i] } : { itemId: item.id, name: item.name, amount, of: owners.length });
     });
   }
 

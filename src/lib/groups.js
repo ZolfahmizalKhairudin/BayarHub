@@ -84,7 +84,7 @@ export const api = {
   removeBill: (code, auth, id) => call(`/${code}/bills?id=${encodeURIComponent(id)}`, { method: 'DELETE', ...auth }),
   join: (code, id, name) => call(`/${code}/join`, { method: 'POST', body: { id, name } }),
   pay: (code, from, to, amount) => call(`/${code}/payments`, { method: 'POST', body: { from, to, amount } }),
-  claim: (code, bill, item, member, on) => call(`/${code}/claim`, { method: 'POST', body: { bill, item, member, on } }),
+  claim: (code, bill, item, member, on, n = 1) => call(`/${code}/claim`, { method: 'POST', body: { bill, item, member, on, n } }),
   unpay: (code, id) => call(`/${code}/payments?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
@@ -121,14 +121,29 @@ export function applyClaims(bill, members = {}) {
     const c = claims[it.id];
     if (!c) return it;
     let sharedBy = it.sharedBy;
-    for (const [id, { on, at }] of Object.entries(c)) {
+    let units = it.units;
+    const setUnits = (id, n) => {
+      const next = { ...(units ?? {}) };
+      if (n > 1) next[id] = n;
+      else delete next[id];
+      units = Object.keys(next).length ? next : undefined;
+    };
+    for (const [id, { on, at, n }] of Object.entries(c)) {
       if ((at ?? 0) <= seen) continue; // already folded into the owner's copy
-      if (on && !sharedBy.includes(id)) {
-        sharedBy = [...sharedBy, id];
+      if (on) {
+        if (!sharedBy.includes(id)) sharedBy = [...sharedBy, id];
         if (!people.some((p) => p.id === id)) people.push({ id, name: members[id]?.name ?? '' });
-      } else if (!on && sharedBy.includes(id)) sharedBy = sharedBy.filter((x) => x !== id);
+        setUnits(id, n ?? 1);
+      } else {
+        if (sharedBy.includes(id)) sharedBy = sharedBy.filter((x) => x !== id);
+        setUnits(id, 0);
+      }
     }
-    return sharedBy === it.sharedBy ? it : { ...it, sharedBy };
+    if (sharedBy === it.sharedBy && units === it.units) return it;
+    const out = { ...it, sharedBy };
+    if (units) out.units = units;
+    else delete out.units;
+    return out;
   });
   return { ...bill, people, items };
 }
@@ -228,6 +243,52 @@ export function leaderboard(bal) {
     }
   }
   return Object.values(by).sort((a, b) => b.spent - a.spent || b.paid - a.paid);
+}
+
+/** The leaderboard's categories. value: a person's number for it (only > 0 shows). */
+export const LEADERBOARDS = [
+  { key: 'spent', label: 'Spent', value: (r) => r.spent },
+  { key: 'paid', label: 'Paid', value: (r) => r.paid },
+  { key: 'owes', label: 'Owes', value: (r) => -r.net },
+  { key: 'owed', label: 'Owed', value: (r) => r.net },
+];
+
+/**
+ * Who is in the top 3 of each category: { spent: [{ id, v }, ...], ... }.
+ * Empty until at least two people have spent something (the leaderboard isn't shown before that).
+ */
+export function topThree(group) {
+  const rows = leaderboard(groupBalances(group));
+  const out = {};
+  const live = rows.filter((r) => r.spent > 0).length >= 2;
+  for (const b of LEADERBOARDS) {
+    out[b.key] = live
+      ? rows
+          .map((r) => ({ id: r.id, v: Math.round(b.value(r)) }))
+          .filter((r) => r.v > 0)
+          .sort((a, b2) => b2.v - a.v)
+          .slice(0, 3)
+      : [];
+  }
+  return out;
+}
+
+/**
+ * Compare where a member is now with the ranks we last told them about.
+ * Returns the new ranks to remember and the climbs worth a notification:
+ * into the top 3, or higher than last time. Dropping out resets, so coming back counts again.
+ */
+export function rankNews(top, member, last = {}) {
+  const ranks = {};
+  const climbs = [];
+  for (const b of LEADERBOARDS) {
+    const i = top[b.key].findIndex((r) => r.id === member);
+    const now = i >= 0 ? i + 1 : null;
+    const before = last[b.key] ?? null;
+    if (now != null) ranks[b.key] = now;
+    if (now != null && (before == null || now < before)) climbs.push({ board: b.key, label: b.label, rank: now, value: top[b.key][i].v });
+  }
+  return { ranks, climbs };
 }
 
 /** The fewest payments that settle everyone: biggest debtor pays biggest creditor. */

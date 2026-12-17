@@ -1,6 +1,6 @@
 // POST   /api/groups/:code/payments  { from, to, amount }  someone paid someone back
 // DELETE /api/groups/:code/payments?id=uuid                undo it
-import { db, fail, handle, loadGroup, ping, CODE_RE } from '../../_lib/db.js';
+import { db, fail, handle, loadGroup, ping, rankCheck, CODE_RE } from '../../_lib/db.js';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -21,6 +21,7 @@ export default handle(async (req, res) => {
     const { data, error } = await db().from('payments').insert({ group_code: code, from_id: from, to_id: to, amount }).select('id').single();
     if (error) throw error;
     await ping(code);
+    await rankCheck(code);
     return res.status(201).json({ id: data.id });
   }
 
@@ -30,6 +31,7 @@ export default handle(async (req, res) => {
     const { error } = await db().from('payments').delete().eq('id', id).eq('group_code', code);
     if (error) throw error;
     await ping(code);
+    await rankCheck(code);
     return res.status(200).json({ ok: true });
   }
 

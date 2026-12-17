@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Pencil, Plus, QrCode, Settings, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Minus, Pencil, Plus, QrCode, Settings, Undo2, Users, X } from 'lucide-react';
 import { computeSplit, formatMoney, toCents } from './lib/split.js';
 import { disablePush, enablePush, pushOn, pushSupport } from './lib/push.js';
 import { currency } from './lib/currencies.js';
-import { api, leaderboard, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
+import { api, LEADERBOARDS, leaderboard, pairBreakdown, cacheGroup, cachedGroup, groupBalances, groupEntry, groupUrl, memberList, rememberGroup } from './lib/groups.js';
 import { uid } from './lib/store.js';
 import { Amount, noteColor } from './App.jsx';
 import { InviteSheet } from './InviteSheet.jsx';
@@ -196,15 +196,15 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
   };
   const addPayment = (t) => (g) => ({ ...g, payments: [...g.payments, { id: `tmp-${uid()}`, from: t.from, to: t.to, amount: t.amount, at: new Date().toISOString() }] });
   // Tap an item you had (or untap it). Shown at once, saved beside the bill.
-  const claim = (b, it, on) =>
+  const claim = (b, it, on, n = 1) =>
     run(
       `claim-${b.id}-${it.id}`,
-      () => api.claim(code, b.id, it.id, me, on),
+      () => api.claim(code, b.id, it.id, me, on, n),
       null,
       (g) => {
         const raw = g.bills[b.id];
         if (!raw) return g;
-        const claims = { ...(raw.claims ?? {}), [it.id]: { ...(raw.claims?.[it.id] ?? {}), [me]: { on, at: Date.now() } } };
+        const claims = { ...(raw.claims ?? {}), [it.id]: { ...(raw.claims?.[it.id] ?? {}), [me]: { on, at: Date.now(), n } } };
         return { ...g, bills: { ...g.bills, [b.id]: { ...raw, claims } } };
       },
     );
@@ -389,8 +389,6 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
           )}
         </section>
 
-        <Leaderboard rows={leaderboard(bal)} me={me} nameOf={nameOf} colorOf={colorOf} fmt={fmt} />
-
         <section className="panel" aria-labelledby="gbills-h">
           <div className="panel-head">
             <h2 id="gbills-h">
@@ -425,15 +423,37 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
                           <ul className="gitems">
                             {b.items.map((it) => {
                               const on = !!me && it.sharedBy.includes(me);
+                              const qty = Math.max(1, Math.round(it.qty || 1));
+                              const had = (id) => Math.max(1, it.units?.[id] ?? 1);
+                              const mineN = on ? had(me) : 0;
+                              const who = (id) => (id === me ? 'you' : nameOf(id)) + (qty > 1 && had(id) > 1 ? ` ×${had(id)}` : '');
                               return (
                                 <li key={it.id}>
                                   <span className="gitem-name">
                                     {it.name.trim() || 'Item'}
                                     {(it.qty || 1) > 1 && <em> ×{it.qty}</em>}
-                                    <small>{it.sharedBy.length ? it.sharedBy.map((id) => (id === me ? 'you' : nameOf(id))).join(', ') : 'Nobody yet'}</small>
+                                    <small>{it.sharedBy.length ? it.sharedBy.map(who).join(', ') : 'Nobody yet'}</small>
                                   </span>
                                   <span className="gitem-price">{formatMoney(toCents(it.price) * (it.qty || 1), b.currency, { symbol: false })}</span>
-                                  {me && !group.closed && (
+                                  {me && !group.closed && on && qty > 1 ? (
+                                    <span className="unit-step" style={{ '--c': colorOf(me) }} role="group" aria-label={`How many ${it.name.trim() || 'of this item'} you had`}>
+                                      <button
+                                        aria-label={mineN > 1 ? 'One fewer' : `Untap ${it.name.trim() || 'this item'}`}
+                                        disabled={busy === `claim-${b.id}-${it.id}`}
+                                        onClick={() => (mineN > 1 ? claim(b, it, true, mineN - 1) : claim(b, it, false))}
+                                      >
+                                        <Minus size={14} aria-hidden />
+                                      </button>
+                                      <output aria-live="polite">{mineN}</output>
+                                      <button
+                                        aria-label="One more"
+                                        disabled={busy === `claim-${b.id}-${it.id}` || mineN >= qty}
+                                        onClick={() => claim(b, it, true, mineN + 1)}
+                                      >
+                                        <Plus size={14} aria-hidden />
+                                      </button>
+                                    </span>
+                                  ) : me && !group.closed && (
                                     <button
                                       className={on ? 'owner on' : 'owner'}
                                       style={{ '--c': colorOf(me) }}
@@ -494,6 +514,8 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
             })}
           </ul>
         </section>
+
+        <Leaderboard rows={leaderboard(bal)} me={me} nameOf={nameOf} colorOf={colorOf} fmt={fmt} />
 
         {group.payments.length > 0 && (
           <section className="panel" aria-labelledby="paid-h">
@@ -733,12 +755,13 @@ function GroupSkeleton() {
   );
 }
 
-const BOARDS = [
-  { key: 'spent', label: 'Spent', hint: 'own share of every bill', value: (r) => r.spent, top: 'top spender', none: 'Nobody has spent anything yet.' },
-  { key: 'paid', label: 'Paid', hint: 'paid at the till', value: (r) => r.paid, top: 'paid the most', none: 'Nobody is set as paying a bill yet.' },
-  { key: 'owes', label: 'Owes', hint: 'still has to pay', value: (r) => -r.net, top: 'owes the most', none: 'Nobody owes anything. All settled!' },
-  { key: 'owed', label: 'Owed', hint: 'still to get back', value: (r) => r.net, top: 'owed the most', none: 'Nobody is owed anything. All settled!' },
-];
+const BOARD_TEXT = {
+  spent: { hint: 'own share of every bill', top: 'top spender', none: 'Nobody has spent anything yet.' },
+  paid: { hint: 'paid at the till', top: 'paid the most', none: 'Nobody is set as paying a bill yet.' },
+  owes: { hint: 'still has to pay', top: 'owes the most', none: 'Nobody owes anything. All settled!' },
+  owed: { hint: 'still to get back', top: 'owed the most', none: 'Nobody is owed anything. All settled!' },
+};
+const BOARDS = LEADERBOARDS.map((b) => ({ ...b, ...BOARD_TEXT[b.key] }));
 
 /** Leaderboard with a choice of category. Bars are relative to the top of the list. */
 function Leaderboard({ rows: all, me, nameOf, colorOf, fmt }) {

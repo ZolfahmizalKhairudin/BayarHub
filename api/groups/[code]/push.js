@@ -1,6 +1,6 @@
 // POST   /api/groups/:code/push  { subscription, member }  this phone wants new-bill notifications
 // DELETE /api/groups/:code/push  { endpoint }               it doesn't any more
-import { db, fail, handle, loadGroup, CODE_RE } from '../../_lib/db.js';
+import { db, fail, handle, loadGroup, currentRanks, CODE_RE } from '../../_lib/db.js';
 
 export default handle(async (req, res) => {
   const code = String(req.query.code ?? '');
@@ -16,7 +16,13 @@ export default handle(async (req, res) => {
     const member = group.members[req.body?.member] ? String(req.body.member) : null;
     const { error } = await db()
       .from('push_subs')
-      .upsert({ group_code: code, endpoint, member_id: member, sub: { endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } } });
+      .upsert({
+        group_code: code,
+        endpoint,
+        member_id: member,
+        sub: { endpoint, keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } },
+        ranks: await currentRanks(code, member).catch(() => ({})),
+      });
     if (error) throw error;
     return res.status(200).json({ ok: true });
   }

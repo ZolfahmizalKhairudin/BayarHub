@@ -95,6 +95,7 @@ export function cleanBill(b) {
     price: str(it?.price, 16),
     qty: Math.min(99, Math.max(1, Math.round(+it?.qty || 1))),
     sharedBy: (Array.isArray(it?.sharedBy) ? it.sharedBy : []).map(String).filter((id) => ids.has(id)),
+    ...unitsField(it?.units, ids),
   }));
   return {
     id: String(b.id),
@@ -155,4 +156,69 @@ export async function notifyGroup(code, { except, title, body, url, tag }) {
   } catch (err) {
     console.error('push failed', err?.message ?? err);
   }
+}
+
+const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+/**
+ * After anything that can move the leaderboard: tell each member's phone when they've climbed
+ * into the top 3 of a category, or higher within it. Never fails the request.
+ */
+export async function rankCheck(code) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
+  try {
+    const { data: subs, error } = await db().from('push_subs').select('endpoint, member_id, sub, ranks').eq('group_code', code);
+    if (error) throw error;
+    const watching = (subs ?? []).filter((s) => s.member_id);
+    if (!watching.length) return;
+    const [g, { data: payments, error: e2 }] = await Promise.all([
+      loadGroup(code),
+      db().from('payments').select('*').eq('group_code', code),
+    ]);
+    if (e2) throw e2;
+    if (!g) return;
+    const { topThree, rankNews } = await import('../../src/lib/groups.js');
+    const { formatMoney } = await import('../../src/lib/split.js');
+    const top = topThree(publicGroup(g, payments));
+    const { default: webpush } = await import('web-push');
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://bayarhub.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    await Promise.allSettled(
+      watching.map(async (s) => {
+        const { ranks, climbs } = rankNews(top, s.member_id, s.ranks ?? {});
+        if (JSON.stringify(ranks) !== JSON.stringify(s.ranks ?? {}))
+          await db().from('push_subs').update({ ranks }).eq('group_code', code).eq('endpoint', s.endpoint);
+        if (!climbs.length) return;
+        const best = Math.min(...climbs.map((c) => c.rank));
+        const body = `You're now ${climbs.map((c) => `#${c.rank} in ${c.label} (${formatMoney(c.value, g.currency)})`).join(', ')}.`;
+        await webpush
+          .sendNotification(s.sub, JSON.stringify({ title: `${MEDAL[best]} ${g.name} leaderboard`, body, url: `/g/${code}`, tag: `rank-${code}` }), { TTL: 60 * 60 * 24 })
+          .catch(async (err) => {
+            if (err?.statusCode === 404 || err?.statusCode === 410)
+              await db().from('push_subs').delete().eq('group_code', code).eq('endpoint', s.endpoint);
+          });
+      }),
+    );
+  } catch (err) {
+    console.error('rank check failed', err?.message ?? err);
+  }
+}
+
+/** The places a member holds right now, so signing up doesn't announce them as news. */
+export async function currentRanks(code, member) {
+  if (!member) return {};
+  const [g, { data: payments }] = await Promise.all([loadGroup(code), db().from('payments').select('*').eq('group_code', code)]);
+  if (!g) return {};
+  const { topThree, rankNews } = await import('../../src/lib/groups.js');
+  return rankNews(topThree(publicGroup(g, payments)), member, {}).ranks;
+}
+
+/** Keep an item's per-person counts ({id: n}, 2..99), dropping anyone not on the bill. */
+function unitsField(units, ids) {
+  if (!units || typeof units !== 'object') return {};
+  const out = {};
+  for (const [id, n] of Object.entries(units)) {
+    const v = Math.min(99, Math.round(+n || 0));
+    if (ids.has(id) && v > 1) out[id] = v;
+  }
+  return Object.keys(out).length ? { units: out } : {};
 }

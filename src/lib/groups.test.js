@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyClaims, groupBalances, lastClaim, leaderboard, pairBreakdown, settle } from './groups.js';
+import { applyClaims, groupBalances, lastClaim, leaderboard, pairBreakdown, rankNews, settle, topThree } from './groups.js';
 
 const people = [
   { id: 'me', name: 'Me' },
@@ -118,5 +118,60 @@ describe('leaderboard', () => {
       ['hafiz', 4500, 0],
       ['me', 3000, 9000],
     ]);
+  });
+});
+
+describe('rank notifications', () => {
+  const group = { currency: 'MYR', members: {}, payments: [], bills: { a: equalBill('a', 90, 'me') } };
+  it('tells a member when they enter the top 3 or climb, not when nothing changed', () => {
+    const top = topThree(group); // spent: everyone 30; paid: me 90; owes: aina, hafiz; owed: me
+    expect(top.paid).toEqual([{ id: 'me', v: 9000 }]);
+    const first = rankNews(top, 'me', {});
+    expect(first.climbs.map((c) => [c.board, c.rank])).toEqual([['spent', 1], ['paid', 1], ['owed', 1]]);
+    expect(rankNews(top, 'me', first.ranks).climbs).toEqual([]);
+    // hafiz is #3 in spent: news the first time, quiet when that's what we last told him
+    expect(rankNews(top, 'hafiz', {}).climbs.find((c) => c.board === 'spent')?.rank).toBe(3);
+    expect(rankNews(top, 'hafiz', { spent: 3 }).climbs.find((c) => c.board === 'spent')).toBeUndefined();
+    // climbing from #3 to #1 is news again
+    expect(rankNews(top, 'me', { spent: 3 }).climbs.find((c) => c.board === 'spent')?.rank).toBe(1);
+  });
+  it('stays quiet until two people have spent something', () => {
+    const solo = { currency: 'MYR', members: {}, payments: [], bills: { a: equalBill('a', 30, 'me', { people: [{ id: 'me', name: 'Me' }] }) } };
+    expect(topThree(solo).spent).toEqual([]);
+  });
+});
+
+import { computeSplit as _split } from './split.js';
+describe('counts on multi-unit items', () => {
+  const bill = (units) => ({
+    id: 'b', mode: 'items', currency: 'MYR', taxRate: 0, serviceRate: 0, paidBy: 'a',
+    people: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+    items: [{ id: 'i', name: 'Teh', price: '3', qty: 3, sharedBy: ['a', 'b'], ...(units ? { units } : {}) }],
+  });
+  const sub = (s, id) => s.people.find((p) => p.id === id).subtotal;
+  it('splits evenly with no counts', () => {
+    const s = _split(bill());
+    expect(sub(s, 'a')).toBe(450);
+    expect(sub(s, 'b')).toBe(450);
+  });
+  it('charges per unit when counts cover the quantity', () => {
+    const s = _split(bill({ a: 2 }));
+    expect(sub(s, 'a')).toBe(600);
+    expect(sub(s, 'b')).toBe(300);
+  });
+  it('shares units nobody counted', () => {
+    const b = bill({ a: 2 });
+    b.items[0].qty = 5; // a had 2, b had 1, 2 left over split evenly
+    const s = _split(b);
+    expect(sub(s, 'a')).toBe(900);
+    expect(sub(s, 'b')).toBe(600);
+  });
+  it('a claim with a count lands in units', () => {
+    const b = { ...bill(), items: [{ ...bill().items[0], sharedBy: ['a'] }], claims: { i: { b: { on: true, at: 5, n: 2 } } } };
+    const out = applyClaims(b, { b: { name: 'B' } });
+    expect(out.items[0].sharedBy).toEqual(['a', 'b']);
+    expect(out.items[0].units).toEqual({ b: 2 });
+    const off = applyClaims({ ...out, claims: { i: { b: { on: false, at: 6 } } }, claimsSeen: 5 });
+    expect(off.items[0].units).toBeUndefined();
   });
 });

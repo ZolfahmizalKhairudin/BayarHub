@@ -2234,6 +2234,45 @@ select.text-field {
   padding: 0 var(--s-3) 0 var(--s-2);
 }
 
+/* how many of a multi-unit item you had */
+.unit-step {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--white);
+}
+.unit-step button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.unit-step button:hover:not(:disabled) {
+  background: oklch(1 0 0 / 0.14);
+}
+.unit-step button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.unit-step button > svg {
+  flex: none;
+}
+.unit-step output {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
 /* leaderboard */
 .lb {
   list-style: none;

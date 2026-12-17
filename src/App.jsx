@@ -982,6 +982,7 @@ function Note({ person, index, share, mode, rate, fmt, code, conv, settle, owes,
             <li key={l.itemId}>
               <span>
                 {l.name || 'Item'}
+                {l.n > 1 && <em> ×{l.n}</em>}
                 {l.of > 1 && <em> ÷{l.of}</em>}
               </span>
               <span>{fmt(l.amount, { symbol: false })}</span>
@@ -1029,7 +1030,7 @@ function shareText(bill, split, conv, rateData) {
       `${displayName(p, i)}: ${fmt(s.total)}${conv ? ` (≈ ${formatMoney(conv.people[i], conv.currency)})` : ''}${settle ? ` · ${settle}` : ''}`,
     );
     if (bill.mode === 'items' && s.lines.length) {
-      s.lines.forEach((l) => lines.push(`   ${l.name || 'Item'}${l.of > 1 ? ` (÷${l.of})` : ''} ${fmt(l.amount, { symbol: false })}`));
+      s.lines.forEach((l) => lines.push(`   ${l.name || 'Item'}${l.n > 1 ? ` (×${l.n})` : l.of > 1 ? ` (÷${l.of})` : ''} ${fmt(l.amount, { symbol: false })}`));
       lines.push(`   Tax ${fmt(s.tax, { symbol: false })}`);
     }
   });
