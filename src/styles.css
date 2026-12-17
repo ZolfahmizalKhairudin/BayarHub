@@ -2185,3 +2185,7 @@ select.text-field {
 .bd-toggle .chev {
   margin-left: 0;
 }
+/* A chip without its ✕ (the only person) still needs room after the name. */
+.chip:not(.add):not(:has(.chip-x)) {
+  padding-right: var(--s-3); /* same as the left side */
+}
