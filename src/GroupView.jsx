@@ -434,7 +434,10 @@ export function GroupView({ code, navigate, onAddBill, onEditBill, onLeave, onGr
                                     {(it.qty || 1) > 1 && <em> ×{it.qty}</em>}
                                     <small>{it.sharedBy.length ? it.sharedBy.map(who).join(', ') : 'Nobody yet'}</small>
                                   </span>
-                                  <span className="gitem-price">{formatMoney(toCents(it.price) * (it.qty || 1), b.currency, { symbol: false })}</span>
+                                  <span className="gitem-price">
+                                    {formatMoney(toCents(it.price), b.currency, { symbol: false })}
+                                    {qty > 1 && <small> each</small>}
+                                  </span>
                                   {me && !group.closed && on && qty > 1 ? (
                                     <span className="unit-step" style={{ '--c': colorOf(me) }} role="group" aria-label={`How many ${it.name.trim() || 'of this item'} you had`}>
                                       <button

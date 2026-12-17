@@ -2228,6 +2228,13 @@ select.text-field {
 }
 .gitem-price {
   font-weight: 650;
+  text-align: right;
+}
+.gitem-price small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
 }
 .gitems .owner {
   min-height: 36px;
