@@ -307,6 +307,14 @@ export default function App() {
               <h2 id="amount-h">Bill amount</h2>
               <span className="hint">before tax</span>
             </div>
+            <div className="btn-row scan-btns">
+              <button className={`btn md ${Number(bill.equalAmount) > 0 ? 'secondary' : 'primary'}`} onClick={() => pickPhoto('camera')}>
+                <Camera size={18} aria-hidden /> Scan receipt
+              </button>
+              <button className="btn secondary md" onClick={() => pickPhoto('upload')}>
+                <ImageUp size={18} aria-hidden /> Upload photo
+              </button>
+            </div>
             <label className="money-field big">
               <span>{currency(cur).symbol}</span>
               <input
@@ -317,14 +325,6 @@ export default function App() {
                 aria-label={`Bill amount before tax, in ${currency(cur).name}`}
               />
             </label>
-            <div className="btn-row">
-              <button className="btn secondary md" onClick={() => pickPhoto('camera')}>
-                <Camera size={18} aria-hidden /> Scan receipt
-              </button>
-              <button className="btn secondary md" onClick={() => pickPhoto('upload')}>
-                <ImageUp size={18} aria-hidden /> Upload photo
-              </button>
-            </div>
             {bill.items.length > 0 && (
               <button className="link-btn" onClick={() => set({ equalAmount: (itemsSubtotal / 100).toFixed(2) })}>
                 Use item total ({fmt(itemsSubtotal)})
