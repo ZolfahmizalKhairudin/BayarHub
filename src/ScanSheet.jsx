@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Check, AlertTriangle, RotateCcw, ScanLine } from 'lucide-react';
 import { readReceipt, readReceiptAI } from './lib/ocr.js';
-import { parseReceipt, effectiveTaxPct } from './lib/receipt.js';
+import { parseReceipt, effectiveTaxPct, detectCurrency } from './lib/receipt.js';
 import { currency } from './lib/currencies.js';
 import { formatMoney } from './lib/split.js';
 
@@ -35,10 +35,13 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
     readReceiptAI(file, progress)
       .then((r) => ({ r, text: '' }))
       .catch(() =>
-        cancelled ? Promise.reject() : readReceipt(file, progress).then((text) => ({
-          r: parseReceipt(text, { decimals: currency(code).decimals }),
-          text,
-        })),
+        cancelled
+          ? Promise.reject()
+          : readReceipt(file, progress).then((text) => {
+              const found = detectCurrency(text);
+              const r = parseReceipt(text, { decimals: currency(found || code).decimals });
+              return { r: { ...r, currency: found }, text };
+            }),
       )
       .then(({ r, text }) => {
         if (cancelled) return;
@@ -57,7 +60,7 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
     };
   }, [file, code]);
 
-  const money = (n) => formatMoney(Math.round(n * 100), code);
+  const money = (n) => formatMoney(Math.round(n * 100), state.result?.currency || code);
   const r = state.result;
   const chosen = r ? r.items.filter((_, i) => picked[i]) : [];
   const chosenTotal = chosen.reduce((s, it) => s + it.price * it.qty, 0);

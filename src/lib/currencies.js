@@ -34,6 +34,7 @@ export const CURRENCIES = [
 const BY_CODE = new Map(CURRENCIES.map((c) => [c.code, c]));
 
 export const currency = (code) => BY_CODE.get(code) ?? BY_CODE.get('MYR');
+export const isCurrency = (code) => BY_CODE.has(code);
 
 /** Smallest payable step, in hundredths of the main unit (1 = sen, 100 = whole units). */
 export const stepOf = (code) => 10 ** (2 - currency(code).decimals);

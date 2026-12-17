@@ -1,7 +1,8 @@
 // Reads a receipt photo with Gemini and returns it in the same shape as
 // parseReceipt() in src/lib/receipt.js. The API key stays on the server.
 import { GoogleGenAI } from '@google/genai';
-import { settleItems, shopName } from '../src/lib/receipt.js';
+import { settleItems, shopName, itemName } from '../src/lib/receipt.js';
+import { isCurrency } from '../src/lib/currencies.js';
 
 export const config = { maxDuration: 30 };
 
@@ -13,13 +14,14 @@ Return only what is printed on the receipt. Never invent items or amounts.
 - items: every purchased line, in printed order. qty is the quantity (1 if not shown). unit_price is the price of ONE unit BEFORE any discount: if the receipt prints the line total for several units, divide it by qty.
 - line_discount: a voucher, promo or discount printed directly under (or beside) an item applies to THAT item. Put its amount, as a positive number, in that item's line_discount (the discount for the whole line, not per unit). 0 if the item has none. Never list these discount lines as items.
 - Leave out of items: subtotal, service charge, tax (SST, GST, VAT, PPN, PB1), rounding, total, payment, change, and modifier lines with no price.
-- Item names: short and readable, in Title Case, without codes or quantities.
+- Item names: short and readable, in Title Case, without codes, quantities, or the short size/option letters tills add (e.g. "MOCHA FRAPPUCCINO - V W R" is "Mocha Frappuccino").
 - subtotal: the printed subtotal before service and tax, or 0 if none is printed.
 - service_charge and tax: the printed amounts, 0 if absent. service_pct and tax_pct: the printed percentages, 0 if absent.
 - discount: only discounts on the whole bill (not tied to one item), as a positive number, 0 if none.
 - total: the final amount due, 0 if unreadable.
 - store_name: the name customers know the shop by, short, in Title Case, plus the branch if printed (e.g. "Starbucks Kangar Jaya", not "Berjaya Starbucks Coffee Company Sdn Bhd"). "" if unclear.
 - Amounts are plain numbers in the receipt's currency with no symbols or thousands separators.
+- currency: the ISO 4217 code of the amounts. Use the printed symbol (RM, S$, Rp, ฿, ₱, £, €), and when that is ambiguous (a bare "$" or "¥"), the shop's address, country, language, phone format and tax names (SST → MYR, PPN → IDR, VAT with a UK address → GBP). "" if you cannot tell.
 - If the image is not a receipt, return an empty items list.`;
 
 const SCHEMA = {
@@ -46,8 +48,9 @@ const SCHEMA = {
     tax_pct: { type: 'number' },
     discount: { type: 'number' },
     total: { type: 'number' },
+    currency: { type: 'string' },
   },
-  required: ['store_name', 'items', 'subtotal', 'service_charge', 'service_pct', 'tax', 'tax_pct', 'discount', 'total'],
+  required: ['store_name', 'items', 'subtotal', 'service_charge', 'service_pct', 'tax', 'tax_pct', 'discount', 'total', 'currency'],
 };
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
@@ -59,7 +62,7 @@ export function toReceipt(g) {
     const qty = Math.min(99, Math.max(1, Math.round(+it?.qty || 1)));
     const full = num(it?.unit_price) * qty;
     const off = Math.min(full, Math.abs(num(it?.line_discount)));
-    return { name: String(it?.name ?? '').trim().slice(0, 50), qty, line: full - off, off };
+    return { name: itemName(it?.name), qty, line: full - off, off };
   }).filter((it) => it.name);
   const items = settleItems(lines, discount);
   const itemsTotal = num(items.reduce((s, it) => s + it.price * it.qty, 0));
@@ -74,6 +77,7 @@ export function toReceipt(g) {
     servicePct: num(g?.service_pct) || null,
     discount,
     total: num(g?.total) || null,
+    currency: isCurrency(String(g?.currency ?? '').toUpperCase()) ? String(g.currency).toUpperCase() : null,
   };
 }
 

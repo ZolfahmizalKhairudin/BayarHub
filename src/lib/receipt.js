@@ -1,7 +1,7 @@
 // Turn OCR text from a restaurant receipt into items and charges.
 // Heuristic by design: the user reviews everything before it is added.
 
-const MONEY = /(-?)(?:RM|S\$|\$|Rp|฿|₱)?\s*(\d{1,3}(?:[,\s]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})\s*(?:[A-Z]{1,2}|\*)?$/i;
+const MONEY = /(-?)(?:RM|S\$|HK\$|NT\$|A\$|US\$|\$|Rp|฿|₱|£|€|₹|Rs\.?|AED)?\s*(\d{1,3}(?:[,\s]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})\s*(?:[A-Z]{1,2}|\*)?$/i;
 
 // Whole-unit currencies (Rp, ₫, ¥, ₩) print "25.000" or "25,000" with no decimals.
 const MONEY_WHOLE = /(-?)(?:Rp\.?|IDR|VND|¥|₩|₫|JPY|KRW)?\s*(\d{1,3}(?:[.,\s]\d{3})+|\d{2,7})\s*(?:[A-Z]{1,2}|\*|đ|₫)?$/i;
@@ -24,6 +24,36 @@ const SUBTOTAL = /\b(sub\s*-?\s*total|subtotal|jumlah\s*kecil)\b/i;
 const TOTAL = /\b(grand\s*total|total|jumlah|amount\s*due|nett?\s*total)\b/i;
 const PERCENT = /(\d{1,2}(?:\.\d{1,2})?)\s*%/;
 
+// Unambiguous currency marks on receipts (a bare "$" or "¥" is not enough).
+const CURRENCY_MARKS = [
+  ['MYR', /\bRM\s?\d|\bMYR\b|\bSST\b|\bcukai\b|\bringgit\b/gi],
+  ['SGD', /\bS\$|\bSGD\b/gi],
+  ['IDR', /\bRp\.?\s?\d|\bIDR\b|\bPPN\b|\bPB1\b/gi],
+  ['THB', /฿|\bTHB\b|\bbaht\b/gi],
+  ['PHP', /₱|\bPHP\b|\bPhp\s?\d/g],
+  ['VND', /₫|\bVND\b|\d\s?đ\b/gi],
+  ['HKD', /\bHK\$|\bHKD\b/gi],
+  ['TWD', /\bNT\$|\bTWD\b/gi],
+  ['KRW', /₩|\bKRW\b/gi],
+  ['INR', /₹|\bINR\b|\bRs\.?\s?\d|\bCGST\b|\bSGST\b/gi],
+  ['AUD', /\bA\$|\bAUD\b/gi],
+  ['USD', /\bUS\$|\bUSD\b/gi],
+  ['EUR', /€|\bEUR\b/gi],
+  ['GBP', /£|\bGBP\b/gi],
+  ['AED', /\bAED\b|\bdirhams?\b/gi],
+];
+
+/** The receipt's currency from the marks printed on it, or null if unclear. */
+export function detectCurrency(text = '') {
+  let best = null;
+  let bestN = 0;
+  for (const [code, re] of CURRENCY_MARKS) {
+    const n = (text.match(re) || []).length;
+    if (n > bestN) [best, bestN] = [code, n];
+  }
+  return best;
+}
+
 /** "Berjaya Starbucks Coffee Company Sdn Bhd (462026-H)" -> "Berjaya Starbucks Coffee". */
 export function shopName(raw = '') {
   return String(raw)
@@ -34,6 +64,14 @@ export function shopName(raw = '') {
     .replace(/\s{2,}/g, ' ')
     .trim()
     .slice(0, 40);
+}
+
+/** Drop trailing till codes: "Mocha Frappuccino - V W R" -> "Mocha Frappuccino". */
+export function itemName(raw = '') {
+  return String(raw)
+    .replace(/\s+[-–]\s*(?:[A-Z0-9]{1,2}\b\s*)+$/i, '')
+    .trim()
+    .slice(0, 50);
 }
 
 export function parseAmount(raw, whole = false) {
@@ -163,7 +201,7 @@ export function parseReceipt(text, { decimals = 2 } = {}) {
     if (amount <= 0 || amount > (whole ? 1e9 : 100000)) continue;
 
     const { qty, unit, rest } = splitQty(label);
-    const name = cleanName(rest);
+    const name = itemName(cleanName(rest));
     if (!/[A-Za-z]{2,}/.test(name)) continue;
     const q = Math.min(99, Math.max(1, qty));
     const lineTotal = unit != null ? unit * q : amount;
@@ -184,6 +222,8 @@ export function effectiveTaxPct(r) {
   const base = r.subtotal ?? r.itemsTotal;
   const charges = r.tax + r.service;
   if (base > 0 && charges > 0) return Math.round((charges / base) * 10000) / 100;
+  // No charges printed and the total is just the items: no tax on this receipt.
+  if (base > 0 && r.total != null && Math.abs(r.total - base) < 0.01 && r.taxPct == null && r.servicePct == null) return 0;
   if (r.taxPct != null || r.servicePct != null) {
     const s = (r.servicePct ?? 0) / 100;
     const t = (r.taxPct ?? 0) / 100;

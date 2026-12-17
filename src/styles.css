@@ -1102,6 +1102,15 @@ svg.lucide {
 .sheet[open] {
   animation: sheet-in 340ms var(--ease);
 }
+/* While a sheet is open the page behind it stays put; only the sheet scrolls. */
+html:has(dialog[open]),
+html:has(dialog[open]) body {
+  overflow: hidden;
+}
+.sheet {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .sheet::backdrop {
   background: rgb(0 0 0 / 0.5);
 }

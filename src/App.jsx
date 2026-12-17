@@ -120,30 +120,43 @@ export default function App() {
   };
   const addScanned = (r) => {
     const sub = r.items.reduce((s, it) => s + it.price * it.qty, 0);
+    // The receipt's currency becomes the bill's, if nothing in another currency is there yet.
+    const found = r.currency && r.currency !== bill.currency ? r.currency : null;
+    const untouched = !bill.items.some((it) => !isBlank(it)) && !toCents(bill.equalAmount);
+    const switchTo = found && untouched ? found : null;
+    const dp = currency(switchTo || bill.currency).decimals;
+    const fix = (n) => n.toFixed(dp === 0 ? 0 : 2);
     updateBill((b) => ({
       ...b,
+      ...(switchTo
+        ? {
+            currency: switchTo,
+            // Keep showing the old currency alongside, so people see what it costs at home.
+            convertTo: !b.convertTo || b.convertTo === switchTo ? b.currency : b.convertTo,
+          }
+        : {}),
       // Follow the latest receipt unless the user typed a name of their own.
       ...(r.name && (!b.name.trim() || b.nameAuto) ? { name: r.name, nameAuto: true } : {}),
       // Blank rows left over from manual entry would only get in the way.
       items: [
         ...b.items.filter((it) => !isBlank(it)),
-        ...r.items.map((it) => ({
-          id: uid(),
-          name: it.name,
-          price: it.price.toFixed(currency(b.currency).decimals === 0 ? 0 : 2),
-          qty: it.qty,
-          sharedBy: [],
-        })),
+        ...r.items.map((it) => ({ id: uid(), name: it.name, price: fix(it.price), qty: it.qty, sharedBy: [] })),
       ],
       taxRate: r.pct != null ? String(r.pct) : b.taxRate,
-      ...(b.mode === 'equal' ? { equalAmount: (r.subtotal ?? sub).toFixed(2), equalAuto: true } : {}),
+      ...(b.mode === 'equal' ? { equalAmount: fix(r.subtotal ?? sub), equalAuto: true } : {}),
     }));
     setScanFile(null);
-    setToast(
+    const added =
       bill.mode === 'equal'
-        ? `Bill amount and tax filled from the receipt.`
-        : `Added ${r.items.length} item${r.items.length === 1 ? '' : 's'}. Now tap who had each one.`,
-    );
+        ? 'Bill amount and tax filled from the receipt.'
+        : `Added ${r.items.length} item${r.items.length === 1 ? '' : 's'}. Now tap who had each one.`;
+    if (switchTo) setToast(`Receipt is in ${switchTo}, so the bill is now in ${switchTo}. ${added}`);
+    else if (found)
+      setToast(`This receipt looks like ${found}, but the bill is in ${bill.currency}.`, {
+        label: `Use ${found}`,
+        run: () => updateBill((b) => ({ ...b, currency: found, convertTo: b.convertTo === found ? '' : b.convertTo })),
+      });
+    else setToast(added);
   };
 
   // Pre-draw the share image so the tap can hand it to the share sheet at once

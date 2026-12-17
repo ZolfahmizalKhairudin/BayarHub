@@ -118,3 +118,34 @@ describe('shopName', () => {
     expect(shopName('Ya Kun Kaya Toast Pte. Ltd.')).toBe('Ya Kun Kaya Toast');
   });
 });
+
+describe('itemName', () => {
+  it('drops trailing till codes only', async () => {
+    const { itemName } = await import('./receipt.js');
+    expect(itemName('Mocha Frappuccino - V W R')).toBe('Mocha Frappuccino');
+    expect(itemName('Dark Mocha Frappuccino - V')).toBe('Dark Mocha Frappuccino');
+    expect(itemName('Nasi Goreng - Kampung')).toBe('Nasi Goreng - Kampung');
+    expect(itemName('Teh Tarik')).toBe('Teh Tarik');
+  });
+});
+
+describe('detectCurrency', () => {
+  it('reads unambiguous marks and ignores a bare $', async () => {
+    const { detectCurrency } = await import('./receipt.js');
+    expect(detectCurrency('Sub-Total RM 28.58\n6% Service Tax RM 1.71')).toBe('MYR');
+    expect(detectCurrency('Latte 3.45\nTotal £8.05\nVAT 1.30')).toBe('GBP');
+    expect(detectCurrency('Nasi Goreng Rp 25.000\nPPN 10%')).toBe('IDR');
+    expect(detectCurrency('Burger $12.00\nTotal $12.00')).toBeNull();
+  });
+});
+
+describe('pound receipts', () => {
+  it('reads £ prices and sets 0% tax when the total is just the items', async () => {
+    const r = parseReceipt('THE CORNER CAFE\nFlat White £3.45\nAlmond Croissant £2.95\nSub Total £6.40\nTOTAL £6.40');
+    expect(r.items.map((it) => [it.name, it.price])).toEqual([
+      ['Flat White', 3.45],
+      ['Almond Croissant', 2.95],
+    ]);
+    expect(effectiveTaxPct(r)).toBe(0);
+  });
+});
