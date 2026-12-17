@@ -43,6 +43,32 @@ function cleanName(name) {
     .trim();
 }
 
+const r2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Turn lines of {name, qty, line, off} (line = what was paid for the line after
+ * its own vouchers) into items priced per unit. A bill-wide discount is spread
+ * over the items by value, so the items add up to what was really charged;
+ * skipped when it only repeats the item vouchers already taken off.
+ */
+export function settleItems(lines, discount = 0) {
+  let items = lines.filter((it) => it.line > 0);
+  const gross = items.reduce((s, it) => s + it.line, 0);
+  const lineOff = items.reduce((s, it) => s + it.off, 0);
+  const repeatsVouchers = lineOff > 0 && Math.abs(lineOff - discount) < 0.05;
+  if (discount > 0 && gross > discount && !repeatsVouchers) {
+    items = items.map((it) => {
+      const share = (it.line / gross) * discount;
+      return { ...it, line: it.line - share, off: it.off + share };
+    });
+  }
+  return items.map(({ line, off, ...it }) => ({
+    ...it,
+    price: r2(line / it.qty),
+    ...(off >= 0.005 ? { off: r2(off) } : {}),
+  }));
+}
+
 /** Pull "2 x 3.50", "2 @ 3.50", "2X", or a leading "2 " quantity out of a line. */
 function splitQty(text) {
   let m = text.match(/(\d{1,2})\s*[x×@]\s*(?:RM\s*)?(\d+[.,]\d{2})(?!\d)/i);
@@ -72,6 +98,8 @@ export function parseReceipt(text, { decimals = 2 } = {}) {
 
   const out = { name: '', items: [], itemsTotal: 0, subtotal: null, tax: 0, taxPct: null, service: 0, servicePct: null, discount: 0, total: null };
   let seenMoney = false;
+  const lines_ = []; // {name, qty, line, off}
+  let lastItem = null; // the item a voucher line right below it applies to
 
   for (const line of lines) {
     const m = line.match(moneyRe);
@@ -87,6 +115,14 @@ export function parseReceipt(text, { decimals = 2 } = {}) {
     if (!Number.isFinite(amount)) continue;
     const label = line.slice(0, m.index).trim();
     const pct = label.match(PERCENT);
+
+    // A negative line right under an item is that item's voucher or discount.
+    if (amount < 0 && lastItem && !SUBTOTAL.test(label) && !TOTAL.test(label) && !TAX.test(label) && !SERVICE.test(label)) {
+      lastItem.off += Math.min(lastItem.line, -amount);
+      lastItem.line = Math.max(0, lastItem.line + amount);
+      continue;
+    }
+    lastItem = null;
 
     if (SERVICE.test(label)) {
       out.service += amount;
@@ -117,10 +153,13 @@ export function parseReceipt(text, { decimals = 2 } = {}) {
     const { qty, unit, rest } = splitQty(label);
     const name = cleanName(rest);
     if (!/[A-Za-z]{2,}/.test(name)) continue;
-    const price = unit ?? amount / Math.max(1, qty);
-    out.items.push({ name: name.slice(0, 50), qty: Math.min(99, qty), price: Math.round(price * 100) / 100 });
+    const q = Math.min(99, Math.max(1, qty));
+    const lineTotal = unit != null ? unit * q : amount;
+    lastItem = { name: name.slice(0, 50), qty: q, line: r2(lineTotal), off: 0 };
+    lines_.push(lastItem);
   }
 
+  out.items = settleItems(lines_, out.discount);
   out.itemsTotal = Math.round(out.items.reduce((s, it) => s + it.price * it.qty, 0) * 100) / 100;
   return out;
 }

@@ -84,7 +84,6 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
               <div className="bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((state.progress ?? 0) * 100)}>
                 <div className="bar-fill" style={{ transform: `scaleX(${state.progress ?? 0})` }} />
               </div>
-              <span>The photo is read by Google Gemini, or on your phone when offline. It is not saved.</span>
             </div>
           </div>
         )}
@@ -126,7 +125,10 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
                       {it.name}
                       {it.qty > 1 && <em> ×{it.qty}</em>}
                     </span>
-                    <span className="scan-price">{money(it.price * it.qty)}</span>
+                    <span className="scan-price">
+                      {money(it.price * it.qty)}
+                      {it.off > 0 && <small>{money(it.off)} off</small>}
+                    </span>
                   </label>
                 </li>
               ))}

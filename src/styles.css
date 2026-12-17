@@ -1319,6 +1319,14 @@ svg.lucide {
 .scan-price {
   font-weight: 700;
   font-stretch: 110%;
+  text-align: right;
+}
+.scan-price small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  font-stretch: 100%;
+  color: var(--ok);
 }
 .scan-sum {
   margin: var(--s-3) 0 0;

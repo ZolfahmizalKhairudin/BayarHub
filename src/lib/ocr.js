@@ -111,10 +111,10 @@ export async function readReceiptAI(file, onProgress = () => {}) {
   if (!navigator.onLine) throw new Error('offline');
   onProgress({ stage: 'Preparing photo', progress: 0.1 });
   const image = await photoForUpload(file);
-  onProgress({ stage: 'Reading with AI', progress: 0.35 });
+  onProgress({ stage: 'Reading receipt', progress: 0.35 });
   // Creep the bar while we wait; the request gives no progress of its own.
   let p = 0.35;
-  const tick = setInterval(() => onProgress({ stage: 'Reading with AI', progress: (p += (0.92 - p) * 0.08) }), 300);
+  const tick = setInterval(() => onProgress({ stage: 'Reading receipt', progress: (p += (0.92 - p) * 0.08) }), 300);
   try {
     const res = await fetch('/api/scan', {
       method: 'POST',

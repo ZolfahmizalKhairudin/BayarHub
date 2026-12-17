@@ -28,3 +28,38 @@ describe('toReceipt (Gemini answer → parseReceipt shape)', () => {
     expect(r.subtotal).toBeNull();
   });
 });
+
+describe('toReceipt discounts', () => {
+  it('applies line vouchers to their item', () => {
+    const r = toReceipt({
+      store_name: 'Starbucks', subtotal: 28.58, tax: 1.71, tax_pct: 6, service_charge: 0, service_pct: 0, discount: 0, total: 30.3,
+      items: [
+        { name: 'Dolce Frappuccino', qty: 1, unit_price: 19, line_discount: 9.13 },
+        { name: 'Mocha Frappuccino', qty: 1, unit_price: 17, line_discount: 8.16 },
+        { name: 'Dark Mocha Frappuccino', qty: 1, unit_price: 19, line_discount: 9.13 },
+      ],
+    });
+    expect(r.items.map((it) => it.price)).toEqual([9.87, 8.84, 9.87]);
+    expect(r.itemsTotal).toBe(28.58);
+    expect(effectiveTaxPct(r)).toBe(5.98);
+  });
+
+  it('spreads a bill-wide discount over the items by value', () => {
+    const r = toReceipt({
+      store_name: '', subtotal: 40, tax: 0, tax_pct: 0, service_charge: 0, service_pct: 0, discount: 10, total: 30,
+      items: [
+        { name: 'A', qty: 1, unit_price: 30, line_discount: 0 },
+        { name: 'B', qty: 1, unit_price: 10, line_discount: 0 },
+      ],
+    });
+    expect(r.items.map((it) => it.price)).toEqual([22.5, 7.5]);
+  });
+
+  it('does not take vouchers off twice when they are also reported as a bill discount', () => {
+    const r = toReceipt({
+      store_name: '', subtotal: 9.87, tax: 0, tax_pct: 0, service_charge: 0, service_pct: 0, discount: 9.13, total: 9.87,
+      items: [{ name: 'A', qty: 1, unit_price: 19, line_discount: 9.13 }],
+    });
+    expect(r.items[0].price).toBe(9.87);
+  });
+});

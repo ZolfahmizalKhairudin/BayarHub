@@ -1,6 +1,7 @@
 // Reads a receipt photo with Gemini and returns it in the same shape as
 // parseReceipt() in src/lib/receipt.js. The API key stays on the server.
 import { GoogleGenAI } from '@google/genai';
+import { settleItems } from '../src/lib/receipt.js';
 
 export const config = { maxDuration: 30 };
 
@@ -9,12 +10,13 @@ const MAX_BASE64 = 4_000_000; // Vercel caps request bodies at 4.5 MB
 
 const SYSTEM = `You read photos of restaurant and shop receipts for a bill-splitting app.
 Return only what is printed on the receipt. Never invent items or amounts.
-- items: every purchased line, in printed order. qty is the quantity (1 if not shown). unit_price is the price of ONE unit: if the receipt prints the line total for several units, divide it by qty.
-- Leave out of items: subtotal, service charge, tax (SST, GST, VAT, PPN, PB1), rounding, discounts, total, payment, change, and modifier lines with no price.
+- items: every purchased line, in printed order. qty is the quantity (1 if not shown). unit_price is the price of ONE unit BEFORE any discount: if the receipt prints the line total for several units, divide it by qty.
+- line_discount: a voucher, promo or discount printed directly under (or beside) an item applies to THAT item. Put its amount, as a positive number, in that item's line_discount (the discount for the whole line, not per unit). 0 if the item has none. Never list these discount lines as items.
+- Leave out of items: subtotal, service charge, tax (SST, GST, VAT, PPN, PB1), rounding, total, payment, change, and modifier lines with no price.
 - Item names: short and readable, in Title Case, without codes or quantities.
 - subtotal: the printed subtotal before service and tax, or 0 if none is printed.
 - service_charge and tax: the printed amounts, 0 if absent. service_pct and tax_pct: the printed percentages, 0 if absent.
-- discount: total of printed discounts as a positive number, 0 if none.
+- discount: only discounts on the whole bill (not tied to one item), as a positive number, 0 if none.
 - total: the final amount due, 0 if unreadable.
 - store_name: the shop or restaurant name, or "" if unclear.
 - Amounts are plain numbers in the receipt's currency with no symbols or thousands separators.
@@ -33,8 +35,9 @@ const SCHEMA = {
           name: { type: 'string' },
           qty: { type: 'integer' },
           unit_price: { type: 'number' },
+          line_discount: { type: 'number' },
         },
-        required: ['name', 'qty', 'unit_price'],
+        required: ['name', 'qty', 'unit_price', 'line_discount'],
       },
     },
     subtotal: { type: 'number' },
@@ -50,15 +53,16 @@ const SCHEMA = {
 
 const num = (v) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
 
-/** Map Gemini's answer onto parseReceipt()'s shape. */
+/** Map Gemini's answer onto parseReceipt()'s shape (prices after vouchers). */
 export function toReceipt(g) {
-  const items = (Array.isArray(g?.items) ? g.items : [])
-    .map((it) => ({
-      name: String(it?.name ?? '').trim().slice(0, 50),
-      qty: Math.min(99, Math.max(1, Math.round(+it?.qty || 1))),
-      price: num(it?.unit_price),
-    }))
-    .filter((it) => it.name && it.price > 0);
+  const discount = Math.abs(num(g?.discount));
+  const lines = (Array.isArray(g?.items) ? g.items : []).map((it) => {
+    const qty = Math.min(99, Math.max(1, Math.round(+it?.qty || 1)));
+    const full = num(it?.unit_price) * qty;
+    const off = Math.min(full, Math.abs(num(it?.line_discount)));
+    return { name: String(it?.name ?? '').trim().slice(0, 50), qty, line: full - off, off };
+  }).filter((it) => it.name);
+  const items = settleItems(lines, discount);
   const itemsTotal = num(items.reduce((s, it) => s + it.price * it.qty, 0));
   return {
     name: String(g?.store_name ?? '').trim().slice(0, 40),
@@ -69,7 +73,7 @@ export function toReceipt(g) {
     taxPct: num(g?.tax_pct) || null,
     service: num(g?.service_charge),
     servicePct: num(g?.service_pct) || null,
-    discount: num(g?.discount),
+    discount,
     total: num(g?.total) || null,
   };
 }

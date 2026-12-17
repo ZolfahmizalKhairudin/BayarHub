@@ -82,3 +82,29 @@ Total 63.800`, { decimals: 0 });
     expect(effectiveTaxPct(r)).toBe(10);
   });
 });
+
+describe('vouchers under an item', () => {
+  const text = `BERJAYA STARBUCKS COFFEE
+Invoice No: SB375R1-0183706
+A DOLCE FRAPPUCCINO - V W 1 19.00
+28ANNRM30.30 (V) -9.13
+MOCHA FRAPPUCCINO - V W R 1 17.00
+28ANNRM30.30 (V) -8.16
+DARK MOCHA FRAPPUCCINO - V 1 19.00
+28ANNRM30.30 (V) -9.13
+Sub-Total RM 28.58
+6% Service Tax (ST) RM 1.71
+Rounding RM 0.01
+Total Sales (Incl. ST) RM 30.30`;
+
+  it('takes each voucher off the item above it', () => {
+    const r = parseReceipt(text);
+    expect(r.items.map((it) => [it.price, it.off])).toEqual([
+      [9.87, 9.13],
+      [8.84, 8.16],
+      [9.87, 9.13],
+    ]);
+    expect(r.itemsTotal).toBe(28.58);
+    expect(r.subtotal).toBe(28.58);
+  });
+});
