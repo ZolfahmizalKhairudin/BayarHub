@@ -53,6 +53,42 @@ const SCHEMA = {
   required: ['store_name', 'items', 'subtotal', 'service_charge', 'service_pct', 'tax', 'tax_pct', 'discount', 'total', 'currency'],
 };
 
+const VOICE = `You listen to someone saying what was ordered, for a bill-splitting app. They may speak English, Malay, or a mix (Manglish), and may correct themselves; the last thing they say wins.
+Return only what they said. Never invent items, prices or people.
+- items: each thing ordered, in the order said. name: short, readable, Title Case ("teh o ais limau" is "Teh O Ais Limau"). qty: how many (1 if not said). unit_price: the price of ONE unit: if they give the total for several ("three teh tarik, nine ringgit"), divide by qty. 0 if no price was said.
+- Spoken numbers become digits: "dua belas" is 12, "twelve fifty" or "twelve ringgit fifty" is 12.5, "lima puluh sen" is 0.5.
+- who: the names of the people who had that item, as spoken. Use the spelling from this list when a name matches one of them: {PEOPLE}. ["everyone"] if they say everyone, all, semua or kongsi semua. [] if nobody was named.
+- tax_pct and service_pct: only if they say a percentage ("ten percent service", "SST six percent"), else 0.
+- currency: the ISO 4217 code if they name one (ringgit or RM is MYR, baht is THB, dollar with Singapore is SGD), else "".
+- store_name: the shop or place if they say it, short, Title Case, else "".
+- If nothing that sounds like an order was said, return an empty items list.`;
+
+const VOICE_SCHEMA = {
+  type: 'object',
+  properties: {
+    store_name: { type: 'string' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          qty: { type: 'integer' },
+          unit_price: { type: 'number' },
+          who: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['name', 'qty', 'unit_price', 'who'],
+      },
+    },
+    tax_pct: { type: 'number' },
+    service_pct: { type: 'number' },
+    currency: { type: 'string' },
+  },
+  required: ['store_name', 'items', 'tax_pct', 'service_pct', 'currency'],
+};
+
+const AUDIO_MIME = { 'audio/webm': 'audio/webm', 'audio/ogg': 'audio/ogg', 'audio/mp4': 'audio/m4a', 'audio/m4a': 'audio/m4a', 'audio/aac': 'audio/aac', 'audio/mpeg': 'audio/mpeg', 'audio/wav': 'audio/wav' };
+
 const num = (v) => (Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0);
 
 /** Map Gemini's answer onto parseReceipt()'s shape (prices after vouchers). */
@@ -81,6 +117,60 @@ export function toReceipt(g) {
   };
 }
 
+/** Map the spoken order onto the receipt shape, with who had each item. */
+export function toVoice(g) {
+  const items = (Array.isArray(g?.items) ? g.items.slice(0, 80) : [])
+    .map((it) => ({
+      name: itemName(it?.name),
+      qty: Math.min(99, Math.max(1, Math.round(+it?.qty || 1))),
+      price: Math.max(0, num(it?.unit_price)),
+      who: (Array.isArray(it?.who) ? it.who : []).map((w) => String(w).trim().slice(0, 40)).filter(Boolean).slice(0, 40),
+    }))
+    .filter((it) => it.name);
+  const pct = num(g?.tax_pct) + num(g?.service_pct);
+  return {
+    name: shopName(g?.store_name),
+    items,
+    itemsTotal: num(items.reduce((s, it) => s + it.price * it.qty, 0)),
+    subtotal: null,
+    tax: 0,
+    taxPct: num(g?.tax_pct) || null,
+    service: 0,
+    servicePct: num(g?.service_pct) || null,
+    discount: 0,
+    total: null,
+    pct: pct > 0 ? pct : null,
+    currency: isCurrency(String(g?.currency ?? '').toUpperCase()) ? String(g.currency).toUpperCase() : null,
+  };
+}
+
+/** A spoken order: { audio (base64), mime, people (names on the bill) }. */
+async function hearOrder(req, res) {
+  const { audio, mime = '', people = [] } = req.body ?? {};
+  if (typeof audio !== 'string' || !audio || audio.length > MAX_BASE64) return res.status(400).json({ error: 'Keep it under a minute' });
+  const type = AUDIO_MIME[String(mime).split(';')[0].trim().toLowerCase()];
+  if (!type) return res.status(400).json({ error: 'Unsupported audio type' });
+  const names = (Array.isArray(people) ? people : []).map((n) => String(n).trim().slice(0, 40)).filter(Boolean).slice(0, 40);
+  try {
+    const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const interaction = await client.interactions.create({
+      model: MODEL,
+      store: false,
+      system_instruction: VOICE.replace('{PEOPLE}', names.length ? JSON.stringify(names) : '(none yet)'),
+      input: [
+        { type: 'audio', data: audio, mime_type: type },
+        { type: 'text', text: 'What was ordered?' },
+      ],
+      response_format: { type: 'text', mime_type: 'application/json', schema: VOICE_SCHEMA },
+    });
+    const parsed = JSON.parse(interaction.output_text ?? '');
+    return res.status(200).json({ receipt: toVoice(parsed) });
+  } catch (err) {
+    console.error('voice failed', err?.status ?? '', err?.message ?? err);
+    return res.status(502).json({ error: 'Couldn’t make out the order' });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'AI scanning is not set up' });
@@ -88,6 +178,8 @@ export default async function handler(req, res) {
   // Only the app itself may use this endpoint.
   const origin = req.headers.origin;
   if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Forbidden' });
+
+  if (req.body?.audio) return hearOrder(req, res);
 
   const { image, mime = 'image/jpeg' } = req.body ?? {};
   if (typeof image !== 'string' || !image || image.length > MAX_BASE64) {

@@ -175,3 +175,13 @@ describe('counts on multi-unit items', () => {
     expect(off.items[0].units).toBeUndefined();
   });
 });
+
+import { matchPeople } from './voice.js';
+describe('voice name matching', () => {
+  const people = [{ id: 'a', name: 'Ali' }, { id: 'b', name: 'Bala Kumar' }, { id: 'c', name: '' }];
+  it('matches names loosely and spots everyone', () => {
+    expect(matchPeople(['ali', 'Bala'], people)).toEqual({ ids: ['a', 'b'], everyone: false, unknown: [] });
+    expect(matchPeople(['semua'], people).everyone).toBe(true);
+    expect(matchPeople(['Chong'], people).unknown).toEqual(['Chong']);
+  });
+});

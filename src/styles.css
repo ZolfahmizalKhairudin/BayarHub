@@ -2522,3 +2522,120 @@ select.text-field {
 @media (prefers-reduced-motion: reduce) {
   .gate { animation: none; }
 }
+
+/* voice entry */
+.btn.square.md {
+  width: var(--h-md);
+}
+.scan-btns:has(.square) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.scan-name small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scan-price small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.voice-rec {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) 0 var(--s-4);
+  text-align: center;
+}
+.voice-tip {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.voice-tip span {
+  display: block;
+  margin-top: var(--s-1);
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.voice-btn {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin: var(--s-3) 0 var(--s-1);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--white);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms var(--ease);
+}
+.voice-btn > svg {
+  fill: currentColor;
+}
+.voice-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.voice-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* a soft ring that breathes while the mic is live */
+.voice-btn.live::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: inherit;
+  border: 3px solid var(--hub);
+  animation: voice-ring 1.6s var(--ease) infinite;
+}
+@keyframes voice-ring {
+  0% { transform: scale(0.92); opacity: 1; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+.voice-clock {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.voice-clock small {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.voice-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--danger);
+  animation: voice-blink 1s steps(2, start) infinite;
+}
+@keyframes voice-blink {
+  to { visibility: hidden; }
+}
+.bar-track.indeterminate .bar-fill {
+  width: 40%;
+  animation: bar-slide 1.2s var(--ease) infinite;
+}
+@keyframes bar-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-btn.live::before,
+  .bar-track.indeterminate .bar-fill {
+    animation: none;
+  }
+  .voice-dot {
+    animation: none;
+  }
+}

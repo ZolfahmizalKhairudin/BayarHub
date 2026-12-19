@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp, ScanQrCode } from 'lucide-react';
+import { History, Plus, Minus, X, Share2, Users, Trash2, ChevronDown, AlertTriangle, Check, RefreshCw, ArrowRightLeft, Camera, ImageUp, ScanQrCode, Mic } from 'lucide-react';
 import { computeSplit, convertSplit, formatMoney, toCents } from './lib/split.js';
 import { CURRENCIES, QUICK_CONVERT, currency } from './lib/currencies.js';
 import { fetchRates, useRates } from './lib/rates.js';
@@ -11,6 +11,8 @@ import { QrScanSheet } from './QrScanSheet.jsx';
 import { Guilloche } from './Guilloche.jsx';
 import { HistorySheet } from './HistorySheet.jsx';
 import { ScanSheet } from './ScanSheet.jsx';
+import { VoiceSheet } from './VoiceSheet.jsx';
+import { matchPeople } from './lib/voice.js';
 import { renderSplitImage } from './lib/shareImage.js';
 import { settlement, settleText } from './lib/settle.js';
 
@@ -57,6 +59,7 @@ export default function App() {
   const setToast = (text, action) => setToastState(text ? { text, action, id: Date.now() } : null);
   const stripRef = useEdgeFade(bill.people.filter((_, i) => shown(i)).length);
   const [scanFile, setScanFile] = useState(null);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const cameraRef = useRef(null);
   const uploadRef = useRef(null);
   const lastPicker = useRef('camera');
@@ -209,7 +212,32 @@ export default function App() {
     const switchTo = found && untouched ? found : null;
     const dp = currency(switchTo || bill.currency).decimals;
     const fix = (n) => n.toFixed(dp === 0 ? 0 : 2);
-    updateBill((b) => ({
+    // Spoken orders say who had what: match those names, adding anyone new (not on a group member's bill).
+    // "Everyone" is settled last, so it takes in people named further on too.
+    updateBill((b) => {
+      const people = [...b.people];
+      const extra = [];
+      const heard = r.items.map((it) => {
+        if (!it.who?.length) return null;
+        const m = matchPeople(it.who, people);
+        if (!memberBill) {
+          for (const name of m.unknown) {
+            const p = { id: uid(), name };
+            extra.push(p);
+            people.push(p);
+            m.ids.push(p.id);
+          }
+        }
+        return m;
+      });
+      const all = people.map((p) => p.id);
+      const shareOf = (m) => {
+        const sharedBy = m?.everyone ? all : m?.ids ?? [];
+        if (!sharedBy.length) return newShare({ ...b, people });
+        return b.everyone ? { sharedBy, except: all.filter((id) => !sharedBy.includes(id)) } : { sharedBy };
+      };
+      const items = r.items.map((it, i) => ({ id: uid(), name: it.name, price: it.price > 0 ? fix(it.price) : '', qty: it.qty, ...shareOf(heard[i]) }));
+      return {
       ...b,
       ...(switchTo
         ? {
@@ -222,17 +250,22 @@ export default function App() {
       ...(r.name && (!b.name.trim() || b.nameAuto) ? { name: r.name, nameAuto: true } : {}),
       // Blank rows left over from manual entry would only get in the way.
       items: [
-        ...b.items.filter((it) => !isBlank(it)),
-        ...r.items.map((it) => ({ id: uid(), name: it.name, price: fix(it.price), qty: it.qty, ...newShare(b) })),
+        // Like adding a person by hand: items under "All" take new people in.
+        ...b.items.filter((it) => !isBlank(it)).map((it) => (it.except && extra.length ? { ...it, sharedBy: [...it.sharedBy, ...extra.map((p) => p.id)] } : it)),
+        ...items,
       ],
+      ...(extra.length ? { people: [...b.people, ...extra] } : {}),
       taxRate: r.pct != null ? String(r.pct) : b.taxRate,
       ...(b.mode === 'equal' ? { equalAmount: fix(r.subtotal ?? sub), equalAuto: true } : {}),
-    }));
+      };
+    });
     setScanFile(null);
+    setVoiceOpen(false);
+    const said = r.items.some((it) => it.who?.length);
     const added =
       bill.mode === 'equal'
         ? 'Bill amount and tax filled from the receipt.'
-        : `Added ${r.items.length} item${r.items.length === 1 ? '' : 's'}. Now tap who had each one.`;
+        : `Added ${r.items.length} item${r.items.length === 1 ? '' : 's'}.${said ? ' Check who had each one.' : ' Now tap who had each one.'}`;
     if (switchTo) setToast(`Receipt is in ${switchTo}, so the bill is now in ${switchTo}. ${added}`);
     else if (found)
       setToast(`This receipt looks like ${found}, but the bill is in ${bill.currency}.`, {
@@ -734,6 +767,9 @@ export default function App() {
               <button className="btn secondary md" onClick={() => pickPhoto('upload')}>
                 <ImageUp size={18} aria-hidden /> Upload photo
               </button>
+              <button className="btn secondary md square" onClick={() => setVoiceOpen(true)} aria-label="Say the order" title="Say the order">
+                <Mic size={18} aria-hidden />
+              </button>
             </div>
             {bill.items.length === 0 && (
               <div className="empty">
@@ -970,6 +1006,8 @@ export default function App() {
           setTimeout(() => pickPhoto(lastPicker.current), 50);
         }}
       />
+
+      <VoiceSheet open={voiceOpen} people={bill.people} code={cur} onClose={() => setVoiceOpen(false)} onAdd={addScanned} />
 
       {historyEl}
       {qrEl}
