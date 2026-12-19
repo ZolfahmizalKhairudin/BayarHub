@@ -66,7 +66,7 @@ export function HistorySheet({ open, onClose, bills, currentId, current, current
             <X size={20} />
           </button>
         </div>
-        <button className="btn primary full" onClick={onNew}>
+        <button className="btn primary md full" onClick={onNew}>
           <Plus size={18} /> New bill, same people
         </button>
         {form ? (
