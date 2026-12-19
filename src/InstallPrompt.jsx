@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Share, X } from 'lucide-react';
 
 const KEY = 'bayarhub:install';
@@ -45,6 +45,8 @@ const welcomed = () => {
 export default function InstallPrompt() {
   const [kind, setKind] = useState(null); // 'offer' | 'ios' | null
   const [, bump] = useState(0);
+  const [fading, setFading] = useState(false);
+  const held = useRef(false); // finger, mouse or keyboard on the card: don't fade from under them
 
   useEffect(() => {
     if (installed() || seen()) return;
@@ -64,6 +66,19 @@ export default function InstallPrompt() {
       waiting.delete(refresh);
     };
   }, []);
+
+  // Fade away after 10 seconds on screen, and count that as seen.
+  useEffect(() => {
+    if (!kind) return;
+    let left = 10;
+    const t = setInterval(() => {
+      if (held.current) return;
+      if (--left > 0) return;
+      clearInterval(t);
+      setFading(true);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [kind]);
 
   if (!kind || seen() || installed() || (kind === 'offer' && !offer)) return null;
 
@@ -85,7 +100,17 @@ export default function InstallPrompt() {
   };
 
   return (
-    <aside className="install" role="dialog" aria-labelledby="install-h" aria-describedby="install-p">
+    <aside
+      className={fading ? 'install fading' : 'install'}
+      role="dialog"
+      aria-labelledby="install-h"
+      aria-describedby="install-p"
+      onAnimationEnd={(e) => e.animationName === 'install-out' && done('faded')}
+      onPointerEnter={() => (held.current = true)}
+      onPointerLeave={() => (held.current = false)}
+      onFocus={() => (held.current = true)}
+      onBlur={() => (held.current = false)}
+    >
       <img className="install-icon" src="/apple-touch-icon.png" alt="" width="44" height="44" />
       <div className="install-text">
         <strong id="install-h">{kind === 'ios' ? 'Put BayarHub on your home screen' : 'Install BayarHub'}</strong>

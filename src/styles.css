@@ -2696,9 +2696,22 @@ select.text-field {
 .install-close {
   align-self: start;
 }
+.install.fading {
+  animation: install-out 400ms var(--ease) forwards;
+  pointer-events: none;
+}
+@keyframes install-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .install {
     animation: none;
+  }
+  .install.fading {
+    animation: install-out 1ms forwards;
   }
 }
 
