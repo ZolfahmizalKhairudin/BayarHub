@@ -226,6 +226,10 @@ svg.lucide {
   gap: 2px;
   margin-top: var(--s-1);
 }
+/* room above the total, so when the header pins on scroll the total doesn't sit on the screen edge */
+.shell:not(.group-shell) > .grand {
+  margin-top: calc(var(--s-1) + var(--s-3));
+}
 .grand-total {
   font-size: clamp(38px, 11vw, 48px);
   font-weight: 800;
