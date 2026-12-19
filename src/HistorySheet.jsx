@@ -6,7 +6,7 @@ import { settlement } from './lib/settle.js';
 
 const dateFmt = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-export function HistorySheet({ open, onClose, bills, currentId, current, currentTotal, groups, onOpen, onNew, onDelete, onOpenGroup, onStartGroup, onScanQr }) {
+export function HistorySheet({ open, withForm = false, onClose, bills, currentId, current, currentTotal, groups, onOpen, onNew, onDelete, onOpenGroup, onStartGroup, onScanQr }) {
   const ref = useRef(null);
   const [form, setForm] = useState(null); // { name, currency, withBill } while starting a group
   const [busy, setBusy] = useState(false);
@@ -17,8 +17,8 @@ export function HistorySheet({ open, onClose, bills, currentId, current, current
     if (!open) {
       setForm(null);
       setErr('');
-    }
-  }, [open]);
+    } else if (withForm) startForm();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startForm = () =>
     setForm({

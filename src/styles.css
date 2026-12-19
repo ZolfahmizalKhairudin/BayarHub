@@ -2701,3 +2701,76 @@ select.text-field {
     animation: none;
   }
 }
+
+/* welcome links and small-print pages */
+.gate-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--hub);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms var(--ease);
+}
+.gate-link.strong {
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .gate-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.gate-link:focus-visible {
+  outline: 2px solid var(--hub);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.gate-doc {
+  position: relative;
+}
+.gate-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--h-md);
+  padding: 0 var(--s-2);
+  margin-left: calc(var(--s-2) * -1);
+  border: 0;
+  background: none;
+  color: var(--on-shell-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gate-doc .gate-back {
+  display: flex;
+  margin-bottom: var(--s-2);
+}
+.gate-doc .gate-logo {
+  margin-top: 0;
+}
+.gate-prose {
+  display: grid;
+  gap: var(--s-3);
+  text-align: left;
+  text-wrap: pretty;
+}
+.gate-prose b {
+  color: var(--on-shell);
+}
+.gate-terms {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--s-2);
+  text-align: left;
+}
+.gate-terms li::marker {
+  color: var(--hub);
+  font-weight: 700;
+}

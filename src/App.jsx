@@ -53,7 +53,13 @@ export default function App() {
   const rate = convertTo && rates.data?.base === cur ? rates.data.rates[convertTo] : undefined;
   const conv = useMemo(() => (rate ? convertSplit(split, rate, convertTo) : null), [split, rate, convertTo]);
   const itemsSubtotal = useMemo(() => bill.items.reduce((s, it) => s + toCents(it.price) * (it.qty || 1), 0), [bill.items]);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false); // false | true | 'form' (open on "Start a group")
+  const goRef = useRef(null);
+  useEffect(() => {
+    const on = (e) => goRef.current?.(e.detail);
+    window.addEventListener('bayarhub:go', on);
+    return () => window.removeEventListener('bayarhub:go', on);
+  }, []);
   const [scanQrOpen, setScanQrOpen] = useState(false);
   const [toast, setToastState] = useState(null);
   const setToast = (text, action) => setToastState(text ? { text, action, id: Date.now() } : null);
@@ -512,9 +518,22 @@ export default function App() {
     </div>
   );
 
+  // The welcome screen's links land here: { detail: 'scan' | 'items' | 'group' | 'history' }.
+  goRef.current = (where) => {
+    if (where === 'group') return setHistoryOpen('form');
+    if (where === 'history') return setHistoryOpen(true);
+    if (groupCode) return; // the bill editor isn't on screen behind a group invite
+    if (where === 'scan') return pickPhoto('camera');
+    if (where === 'items') {
+      if (bill.mode !== 'items') switchMode('items');
+      setTimeout(() => document.getElementById('items-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    }
+  };
+
   const historyEl = (
     <HistorySheet
-      open={historyOpen}
+      open={!!historyOpen}
+      withForm={historyOpen === 'form'}
       onClose={() => setHistoryOpen(false)}
       bills={bills}
       currentId={groupCode ? null : bill.id}
