@@ -63,3 +63,12 @@ describe('toReceipt discounts', () => {
     expect(r.items[0].price).toBe(9.87);
   });
 });
+
+describe('receipts in other languages', () => {
+  it('keeps the printed name beside the English one', () => {
+    const r = toReceipt({ items: [{ name: 'Pad Thai', original_name: 'ผัดไทย', qty: 1, unit_price: 80, line_discount: 0 }, { name: 'Coke', original_name: '', qty: 1, unit_price: 20, line_discount: 0 }], currency: 'thb' });
+    expect(r.items[0]).toMatchObject({ name: 'Pad Thai', original: 'ผัดไทย', price: 80 });
+    expect(r.items[1].original).toBeUndefined();
+    expect(r.currency).toBe('THB');
+  });
+});

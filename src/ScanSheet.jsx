@@ -127,6 +127,7 @@ export function ScanSheet({ file, code, onClose, onAdd, onRetry }) {
                     <span className="scan-name">
                       {it.name}
                       {it.qty > 1 && <em> ×{it.qty}</em>}
+                      {it.original && <small>{it.original}</small>}
                     </span>
                     <span className="scan-price">
                       {money(it.price * it.qty)}

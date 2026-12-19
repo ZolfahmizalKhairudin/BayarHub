@@ -11,17 +11,20 @@ const MAX_BASE64 = 4_000_000; // Vercel caps request bodies at 4.5 MB
 
 const SYSTEM = `You read photos of restaurant and shop receipts for a bill-splitting app.
 Return only what is printed on the receipt. Never invent items or amounts.
+The receipt can be in any language or script (Thai, Chinese, Japanese, Korean, Vietnamese, Indonesian, Arabic, European languages and so on). Read it in that language, then give names in English as described below.
 - items: every purchased line, in printed order. qty is the quantity (1 if not shown). unit_price is the price of ONE unit BEFORE any discount: if the receipt prints the line total for several units, divide it by qty.
 - line_discount: a voucher, promo or discount printed directly under (or beside) an item applies to THAT item. Put its amount, as a positive number, in that item's line_discount (the discount for the whole line, not per unit). 0 if the item has none. Never list these discount lines as items.
-- Leave out of items: subtotal, service charge, tax (SST, GST, VAT, PPN, PB1), rounding, total, payment, change, and modifier lines with no price.
-- Item names: short and readable, in Title Case, without codes, quantities, or the short size/option letters tills add (e.g. "MOCHA FRAPPUCCINO - V W R" is "Mocha Frappuccino").
+- Leave out of items: subtotal, service charge, tax, rounding, total, payment, change, and modifier lines with no price. Tax and service go by many names: SST, GST, VAT, PPN, PB1, ภาษีมูลค่าเพิ่ม, 消費税, 税, 增值税, 부가세, IVA, MwSt, TVA; service: ค่าบริการ, サービス料, 服务费, 봉사료.
+- Item names: short and readable, in Title Case, without codes, quantities, or the short size/option letters tills add (e.g. "MOCHA FRAPPUCCINO - V W R" is "Mocha Frappuccino"). If the item is not in English, give the dish's usual English name or a short translation ("ผัดไทยกุ้ง" is "Pad Thai Prawn", "拉麺" is "Ramen", "Bún chả" stays "Bun Cha"); keep well-known dish names as they are rather than translating them word by word.
+- original_name: the item name exactly as printed when it is not in English (in its own script), otherwise "".
+- Numbers follow the receipt's locale: "25.000" on an Indonesian or Vietnamese receipt is 25000, "12,50" on a European receipt is 12.5, and yen, won, rupiah and dong usually have no cents. Read full-width digits (１２０) as normal digits.
 - subtotal: the printed subtotal before service and tax, or 0 if none is printed.
 - service_charge and tax: the printed amounts, 0 if absent. service_pct and tax_pct: the printed percentages, 0 if absent.
 - discount: only discounts on the whole bill (not tied to one item), as a positive number, 0 if none.
 - total: the final amount due, 0 if unreadable.
-- store_name: the name customers know the shop by, short, in Title Case, plus the branch if printed (e.g. "Starbucks Kangar Jaya", not "Berjaya Starbucks Coffee Company Sdn Bhd"). "" if unclear.
+- store_name: the name customers know the shop by, short, in Title Case, plus the branch if printed (e.g. "Starbucks Kangar Jaya", not "Berjaya Starbucks Coffee Company Sdn Bhd"). Use the Latin-letter name if one is printed, otherwise romanise or translate it. "" if unclear.
 - Amounts are plain numbers in the receipt's currency with no symbols or thousands separators.
-- currency: the ISO 4217 code of the amounts. Use the printed symbol (RM, S$, Rp, ฿, ₱, £, €), and when that is ambiguous (a bare "$" or "¥"), the shop's address, country, language, phone format and tax names (SST → MYR, PPN → IDR, VAT with a UK address → GBP). "" if you cannot tell.
+- currency: the ISO 4217 code of the amounts. Use the printed symbol (RM, S$, Rp, ฿, ₱, ₫, ₩, £, €, 円, 元), and when that is ambiguous (a bare "$" or "¥"), the shop's address, country, language, script, phone format and tax names (SST → MYR, PPN → IDR, Thai script → THB, Japanese kana with ¥ → JPY, simplified Chinese with ¥ → CNY, traditional Chinese with $ in Taiwan → TWD or in Hong Kong → HKD, Hangul → KRW, Vietnamese → VND, VAT with a UK address → GBP). "" if you cannot tell.
 - If the image is not a receipt, return an empty items list.`;
 
 const SCHEMA = {
@@ -34,11 +37,12 @@ const SCHEMA = {
         type: 'object',
         properties: {
           name: { type: 'string' },
+          original_name: { type: 'string' },
           qty: { type: 'integer' },
           unit_price: { type: 'number' },
           line_discount: { type: 'number' },
         },
-        required: ['name', 'qty', 'unit_price', 'line_discount'],
+        required: ['name', 'original_name', 'qty', 'unit_price', 'line_discount'],
       },
     },
     subtotal: { type: 'number' },
@@ -53,7 +57,7 @@ const SCHEMA = {
   required: ['store_name', 'items', 'subtotal', 'service_charge', 'service_pct', 'tax', 'tax_pct', 'discount', 'total', 'currency'],
 };
 
-const VOICE = `You listen to someone saying what was ordered, for a bill-splitting app. They may speak English, Malay, or a mix (Manglish), and may correct themselves; the last thing they say wins.
+const VOICE = `You listen to someone saying what was ordered, for a bill-splitting app. They may speak any language (English, Malay, Manglish, Chinese, Tamil, Thai, Indonesian and so on) or mix them, and may correct themselves; the last thing they say wins. Give item names in English (well-known dish names as they are).
 Return only what they said. Never invent items, prices or people.
 - items: each thing ordered, in the order said. name: short, readable, Title Case ("teh o ais limau" is "Teh O Ais Limau"). qty: how many (1 if not said). unit_price: the price of ONE unit: if they give the total for several ("three teh tarik, nine ringgit"), divide by qty. 0 if no price was said.
 - Spoken numbers become digits: "dua belas" is 12, "twelve fifty" or "twelve ringgit fifty" is 12.5, "lima puluh sen" is 0.5.
@@ -98,7 +102,9 @@ export function toReceipt(g) {
     const qty = Math.min(99, Math.max(1, Math.round(+it?.qty || 1)));
     const full = num(it?.unit_price) * qty;
     const off = Math.min(full, Math.abs(num(it?.line_discount)));
-    return { name: itemName(it?.name), qty, line: full - off, off };
+    const name = itemName(it?.name);
+    const original = String(it?.original_name ?? '').trim().slice(0, 50);
+    return { name, ...(original && original !== name ? { original } : {}), qty, line: full - off, off };
   }).filter((it) => it.name);
   const items = settleItems(lines, discount);
   const itemsTotal = num(items.reduce((s, it) => s + it.price * it.qty, 0));
